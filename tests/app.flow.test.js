@@ -135,7 +135,7 @@ describe('menus (fig 4.2 / 4.8)', () => {
     openMenu('View');
     expect(item('Gesture hints').getAttribute('aria-checked')).toBe('false');
     expect(item('Screen glow').getAttribute('aria-checked')).toBe('true');
-    expect(item('Compact mode').getAttribute('aria-disabled')).toBe('true');
+    expect(item('Compact mode').getAttribute('aria-disabled')).toBe(null); // available during a session
   });
 
   it('Help › Gesture guide shows the menu map', () => {

@@ -19,6 +19,7 @@ import { mountSummaryScreen } from './ui/screens/summary.js';
 import { mountTutorialScreen } from './ui/screens/tutorial.js';
 import { mountOverlays } from './ui/overlays.js';
 import { mountVolumeOverlay } from './ui/volumeOverlay.js';
+import { createCompactMode } from './ui/compact.js';
 import { createAudioEngine } from './audio/engine.js';
 import { attachSound } from './audio/soundController.js';
 
@@ -107,6 +108,7 @@ export function createApp(doc = document, {
     html.dataset.screen = s.screen;
     html.dataset.phase = s.screen === 'focus' && s.timer.phase === 'break' ? 'break' : 'focus';
     html.dataset.glow = s.view.glow ? 'on' : 'off';
+    html.dataset.compact = s.view.compact && s.view.compactWhere === 'window' ? 'window' : 'off';
   };
   applyTheme(store.getState());
   cleanups.push(store.subscribe(applyTheme));
@@ -168,6 +170,11 @@ export function createApp(doc = document, {
   const clock = startClock(store, { now });
   cleanups.push(clock);
 
+  // Compact mode: PiP window (or in-window card) driving clock + detection while open.
+  const compact = createCompactMode({ store, bus, doc, scheduler: devices?.scheduler, clock });
+  if (!fakeEffects) effects.toggleCompact = () => compact.toggle();
+  cleanups.push(() => compact.destroy());
+
   // Devices the user turned on last time restart without a prompt.
   devices?.restore(prefs?.devices);
   cleanups.push(() => devices?.disableCamera());
@@ -181,6 +188,7 @@ export function createApp(doc = document, {
     gestures,
     voice,
     presence,
+    compact,
     devices,
     destroy: () => cleanups.forEach((fn) => fn && fn()),
   };

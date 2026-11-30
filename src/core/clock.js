@@ -6,6 +6,10 @@ import { config } from '../config.js';
  * the countdown; transitions (sprint -> break, ...) come from tickState().
  * Ticks again as soon as a hidden tab becomes visible, so the time is
  * never stale after the browser throttled us.
+ *
+ * Returns a stop function; stop.tick() advances immediately (compact mode
+ * calls it from the Picture-in-Picture window's animation frames, because
+ * timers in a hidden main tab are throttled).
  */
 export function startClock(store, { now = () => Date.now(), intervalMs = config.timer.tickMs } = {}) {
   function tick() {
@@ -20,8 +24,10 @@ export function startClock(store, { now = () => Date.now(), intervalMs = config.
   document.addEventListener('visibilitychange', onVisible);
   tick();
 
-  return () => {
+  const stop = () => {
     clearInterval(id);
     document.removeEventListener('visibilitychange', onVisible);
   };
+  stop.tick = tick;
+  return stop;
 }

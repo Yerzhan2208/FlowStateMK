@@ -230,8 +230,13 @@ export function registerAppCommands(bus) {
     name: 'toggleCompact',
     label: 'Compact mode',
     key: 'C',
-    enabled: () => false, // Phase 7
-    run: (s) => ({ view: { ...s.view, compact: !s.view.compact } }),
+    enabled: (s) => running(s) || s.view.compact,
+    run: (_s, _args, ctx) => {
+      // Opening a Picture-in-Picture window needs this user gesture, so the
+      // effect runs synchronously here; view.compact follows what it did.
+      ctx.effects?.toggleCompact?.();
+      return null;
+    },
   });
 
   bus.register({
