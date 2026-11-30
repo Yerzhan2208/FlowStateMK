@@ -12,12 +12,20 @@
   },
   "devDependencies": {
     "jsdom": "31.0.1",
-    "patch-package": "8.0.0",
+    "patch-package": "8.0.1",
     "vite": "8.4.0",
     "vitest": "5.1.2"
   },
   "dependencies": {
     "ml5": "1.4.0",
     "p5": "1.11.13"
+  },
+  "overrides": {
+    "tmp": "0.2.7",
+    "node-fetch": "2.7.0",
+    "d3-color": "3.1.1",
+    "vega-expression": "5.2.1",
+    "vega": "6.4.0",
+    "vega-lite": "6.5.0"
   }
 }

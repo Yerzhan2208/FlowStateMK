@@ -1,15 +1,12 @@
 import './styles/tokens.css';
 import './styles/base.css';
+import './styles/focus.css';
 
-import { createStore, initialState } from './core/store.js';
-import { createCommandBus } from './core/commands.js';
+import { createApp } from './app.js';
 
-export const store = createStore(initialState());
-export const bus = createCommandBus(store);
-
-// Phase 1 onward: register commands, mount screens, attach keyboard input.
+const app = createApp(document);
 
 if (import.meta.env.DEV) {
-  // Handy in the browser console while building: __fsmk.bus.dispatch(...)
-  window.__fsmk = { store, bus };
+  // Handy in the browser console while building: __fsmk.bus.dispatch('switchToBreak')
+  window.__fsmk = app;
 }

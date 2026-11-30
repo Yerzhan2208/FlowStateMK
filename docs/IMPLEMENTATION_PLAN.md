@@ -147,9 +147,17 @@ Each phase: build → `npm run dev` and compare with `docs/screens` → `npm tes
 **Phase 0 findings (2026-11-30):**
 - p5 is pinned to **1.11.13**, not 2.x. ml5 v1 is built against p5 1.x.
 - ml5 1.4.0 has a `postinstall: patch-package` script but doesn't declare `patch-package` as a dependency, so `npm install` fails. Fix: `patch-package` is a devDependency of ours, so the hook runs and finds no patches.
-- `import('ml5')` bundles fine with Vite 8 (rolldown) as a separate ~5 MB lazy chunk, so R8 is mostly resolved. Still to check in a browser: that the default export exposes `handPose`/`faceMesh`.
-- `npm audit` reports high-severity issues in ml5's transitive deps (vega, d3-color, node-fetch) and in `tmp` (via patch-package). None of them run in our browser bundle. Don't run `audit fix --force`: it downgrades packages.
-- **Not done yet:** the PiP and browser-shortcut spikes. They need a real Chrome session.
+- `import('ml5')` bundles with Vite 8 as a separate ~5 MB lazy chunk. Checked in Chrome: it loads in ~1.8 s and exposes `handPose` and `faceMesh`. **R8 resolved.**
+- In dev, the first lazy `import('ml5')` made Vite reload the page while it pre-bundled the new dependency, which would wipe a running session. Fixed with `optimizeDeps.include: ['ml5']` in `vite.config.js`.
+- `npm audit` flagged ml5's transitive deps (vega, d3-color, node-fetch) and `tmp`. `ml5/dist/ml5.min.js` is self-contained (no `require()` calls), so those packages never run. Fixed with `overrides` in `package.json` plus patch-package 8.0.1, and `npm audit` now reports 0. If ml5 is upgraded, re-check the overrides.
+- Shortcut spike (partial): the page receives Ctrl+E and can cancel it. The test keys came from the browser extension's synthetic input, which may skip Chrome's own shortcut handling, so **Ctrl+E and a lone Alt still need a check by hand**. Ctrl+N was not tested because Chrome reserves it (R1).
+- **Not done yet:** the PiP spike (Phase 7 risk).
+
+**Phase 1 notes:**
+- Q3 decided as proposed: B ends the sprint "early" and starts its break, and F and S both start the next sprint (S also logs a skip). If B is pressed on the last sprint, that break is taken and the session finishes when it ends.
+- Paused state shows a **play icon and "Resume · Space"**. Fig 4.12 still draws the pause icon there, but the report's feedback rule ("label changes to Paused") and Golden Rule 3 favour showing the action the button will take.
+- Until Start Session exists (Phase 2), the app opens a default 4 × 25 session paused at 25:00, and Space starts it.
+- Layout: the bottom bar is in normal flow, and the ring-to-buttons gap shrinks below an 800 px window height so the captions are never covered. At 800 px and taller it matches the reference.
 
 ### Phase 1 – Timer core + Focus Session (keyboard only)
 - `timer.js` + tests: start, tick, expire → next block, pause/resume keeps remaining time, +5 min, B/F/S, end, last sprint → finished.

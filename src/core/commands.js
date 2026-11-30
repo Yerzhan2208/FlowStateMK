@@ -9,7 +9,7 @@
  *     label:   'Pause / Resume',          // menu text
  *     key:     'Space',                   // shortcut shown in menus and captions
  *     enabled: (state) => boolean,        // greys out menu items, blocks the key
- *     run:     (state, args, ctx) => partial state | void
+ *     run:     (state, args, ctx) => partial state | void   // ctx: { now, dispatch, getState }
  *   }
  *
  * meta.source ('key' | 'pointer' | 'menu' | 'gesture' | 'voice' | 'auto')
@@ -19,7 +19,7 @@
 
 export const SOURCES = Object.freeze(['key', 'pointer', 'menu', 'gesture', 'voice', 'auto']);
 
-export function createCommandBus(store) {
+export function createCommandBus(store, { now = () => Date.now() } = {}) {
   const commands = new Map();
   const observers = new Set();
 
@@ -58,10 +58,10 @@ export function createCommandBus(store) {
     if (!cmd.enabled(state)) return false;
 
     const source = meta.source ?? 'pointer';
-    const partial = cmd.run(state, args, { dispatch, getState: store.getState });
+    const partial = cmd.run(state, args, { dispatch, getState: store.getState, now });
     if (partial) store.setState(partial);
 
-    const event = { name, args, source, at: Date.now() };
+    const event = { name, args, source, at: now() };
     for (const observer of [...observers]) observer(event, store.getState());
     return true;
   }
