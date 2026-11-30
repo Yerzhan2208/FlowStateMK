@@ -34,19 +34,32 @@ export function focusedMs(log) {
   return total;
 }
 
-/** Timeline blocks: focus / break / early (a focus block that ended early). */
+/**
+ * Timeline blocks: focus / break / early (a focus block that ended early).
+ * A sprint that was interrupted and then restored (accidental break undone
+ * within 10 s) shows as focus, and the short undone break is left out.
+ */
 export function timeline(log) {
-  return log
-    .filter((e) => e.type === 'blockEnd')
-    .map((e) => ({
-      kind: e.phase === 'focus' ? (e.early ? 'early' : 'focus') : 'break',
+  const restoredAt = new Set(log.filter((e) => e.type === 'restoreSprint').map((e) => e.at));
+  const ends = log.filter((e) => e.type === 'blockEnd');
+  const blocks = [];
+  for (let i = 0; i < ends.length; i++) {
+    const e = ends[i];
+    const undoneBreak = e.phase === 'break' && restoredAt.has(e.end);
+    if (undoneBreak) continue;
+    const resumedLater = e.phase === 'focus' && e.early && ends[i + 1]?.phase === 'break' && restoredAt.has(ends[i + 1].end);
+    blocks.push({
+      kind: e.phase === 'focus' ? (e.early && !resumedLater ? 'early' : 'focus') : 'break',
       sprint: e.sprint,
       ms: Math.max(1, e.end - e.start),
-    }));
+    });
+  }
+  return blocks;
 }
 
+/** Sprints worked on (a restored sprint counts once). */
 export function sprintCount(log) {
-  return log.filter((e) => e.type === 'blockEnd' && e.phase === 'focus').length;
+  return new Set(log.filter((e) => e.type === 'blockEnd' && e.phase === 'focus').map((e) => e.sprint)).size;
 }
 
 /** "1h 40m", "25m", "0m" */
@@ -102,7 +115,8 @@ export function narrative(log, addMinutes = 5) {
     sentences.push(`Paused ${times(total)}: ${parts.join(', ')}.`);
   }
 
-  const breaks = commands.filter((c) => c.name === 'switchToBreak').length;
+  const restored = log.filter((e) => e.type === 'restoreSprint').length;
+  const breaks = commands.filter((c) => c.name === 'switchToBreak').length - restored;
   if (breaks) sentences.push(`Took ${breaks === 1 ? 'a break' : `${breaks} breaks`} early.`);
 
   // Ended with End session… (the last block stopped early and nothing followed it).

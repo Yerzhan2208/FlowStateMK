@@ -5,7 +5,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createApp } from '../src/app.js';
-import { memoryStorage, mountDom, startFromForm, $, $$, text } from './helpers.js';
+import { returningStorage, memoryStorage, mountDom, startFromForm, $, $$, text } from './helpers.js';
 
 let app;
 let fakeSpeech;
@@ -29,7 +29,7 @@ beforeEach(() => {
   vi.setSystemTime(0);
   window.webkitSpeechRecognition = function () {}; // "supported"
   mountDom();
-  app = createApp(document, { storage: memoryStorage(), speechFactory: fakeFactory, effects: { copyText() {} } });
+  app = createApp(document, { storage: returningStorage(), speechFactory: fakeFactory, effects: { copyText() {} } });
 });
 afterEach(() => {
   app.destroy();

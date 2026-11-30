@@ -57,9 +57,20 @@ describe('keyboard-only sprint', () => {
     expect($('.break-note').hidden).toBe(false);
     expect(text('.sound__name')).toBe('Rainfall');
 
+    vi.advanceTimersByTime(20_000);
     press('f');
     expect(text('.pill')).toBe('Focus · Sprint 2 of 4');
     expect(document.documentElement.dataset.phase).toBe('focus');
+  });
+
+  it('F right after an accidental B restores the same sprint with its time (easy reversal)', () => {
+    vi.advanceTimersByTime(6 * MIN + 18_000);
+    press('b');
+    vi.advanceTimersByTime(3000);
+    press('f');
+    expect(text('.pill')).toBe('Focus · Sprint 1 of 4');
+    expect(text('.ring__time')).toBe('18:42');
+    expect(text('.toast')).toBe('Back to sprint 1 · 18:42 left');
   });
 
   it('S skips a break but does nothing during focus', () => {

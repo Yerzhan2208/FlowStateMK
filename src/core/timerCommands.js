@@ -38,7 +38,17 @@ export function registerTimerCommands(bus) {
     label: 'Switch to focus',
     key: 'F',
     enabled: (s) => running(s) && s.timer.phase === 'break',
-    run: (s, _args, ctx) => applyTimer(s, T.switchToFocus(s.timer, s.session, ctx.now()), ctx.now()),
+    run: (s, _args, ctx) => {
+      const now = ctx.now();
+      const result = applyTimer(s, T.switchToFocus(s.timer, s.session, now), now);
+      if (result?.timer?.restored) {
+        // Say what happened: the accidental break was undone, not a new sprint.
+        const left = Math.ceil(result.timer.remainingMs / 1000);
+        const mmss = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
+        result.ui = { ...s.ui, toast: { text: `Back to sprint ${result.timer.sprintIndex} · ${mmss} left`, at: now } };
+      }
+      return result;
+    },
   });
 
   bus.register({

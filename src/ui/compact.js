@@ -18,7 +18,10 @@ import { remaining } from '../core/timer.js';
 import { formatClock, ringFraction, activeSoundId, SOUNDS } from '../core/display.js';
 import { attachKeyboard } from '../input/keyboard.js';
 
-const PIP_SIZE = { width: 340, height: 160 };
+// Chrome's PiP frame takes ~100 px of the requested height for its own bar,
+// so ask for more and then fit the window to the card (see fitPip).
+const PIP_SIZE = { width: 340, height: 280 };
+const PARKED_ROOM = 52; // space under the card for "Parked · …"
 const PARKED_MS = 4000;
 const R = 28;
 const C = 2 * Math.PI * R;
@@ -60,6 +63,7 @@ export function createCompactMode({ store, bus, doc, scheduler, clock }) {
     const host = w.document.createElement('div');
     w.document.body.append(host);
     card = mountCompactCard(host, { store, bus, inPip: true, themeRoot: w.document.documentElement });
+    fitPip(w, host);
     const offKeys = attachKeyboard(w, bus, store);
     scheduler?.setWindow(w);
 
@@ -228,6 +232,18 @@ function statusPill(name) {
       setText(text, on ? name : `${name} off`);
     },
   };
+}
+
+/** Resize the PiP window so the card and the "Parked" note fit exactly. */
+function fitPip(w, host) {
+  try {
+    const card = host.querySelector('.compact__card');
+    const need = Math.ceil(card.getBoundingClientRect().height + PARKED_ROOM);
+    const dy = need - w.innerHeight;
+    if (Math.abs(dy) > 4) w.resizeBy(0, dy);
+  } catch {
+    /* resizing needs a user gesture; the window is still usable */
+  }
 }
 
 /** Copy the app's styles into the PiP document (same-origin sheets inline, others linked). */

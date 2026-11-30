@@ -17,6 +17,7 @@ import { mountFocusScreen } from './ui/screens/focus.js';
 import { mountStartScreen } from './ui/screens/start.js';
 import { mountSummaryScreen } from './ui/screens/summary.js';
 import { mountTutorialScreen } from './ui/screens/tutorial.js';
+import { mountWelcomeScreen } from './ui/screens/welcome.js';
 import { mountOverlays } from './ui/overlays.js';
 import { mountVolumeOverlay } from './ui/volumeOverlay.js';
 import { createCompactMode } from './ui/compact.js';
@@ -24,6 +25,7 @@ import { createAudioEngine } from './audio/engine.js';
 import { attachSound } from './audio/soundController.js';
 
 const SCREENS = {
+  welcome: mountWelcomeScreen,
   tutorial: mountTutorialScreen,
   start: mountStartScreen,
   focus: mountFocusScreen,
@@ -100,6 +102,14 @@ export function createApp(doc = document, {
         paused: s.timer.paused,
       }],
     }));
+  }));
+
+  // Informative feedback (Golden Rule 3): a short toast when a command's
+  // result is not visible on the current screen (e.g. volume keys on Start
+  // Session, Presence chosen from a menu that has just closed).
+  cleanups.push(bus.onDispatch((event, s) => {
+    const text = feedbackText(event, s);
+    if (text) store.setState((st) => ({ ui: { ...st.ui, toast: { text, at: event.at } } }));
   }));
 
   // ---------- theme ----------
@@ -209,7 +219,8 @@ function loadState(persist, prefs, now) {
     view: { ...base.view, ...prefs?.view },
     draft: prefs?.draft ? { ...base.draft, ...prefs.draft, options: { ...base.draft.options, ...prefs.draft.options } } : draftFrom(history),
   };
-  state.screen = 'start'; // Phase 8: first visit opens on Welcome
+  // First visit: the 3-step setup (Welcome → Tutorial → Start). Returning users open on Start Session.
+  state.screen = state.setupDone ? 'start' : 'welcome';
 
   // A session that was running when the page closed comes back on the Focus screen.
   const active = restoreActive(persist.read(KEYS.active, null), now);
@@ -217,6 +228,32 @@ function loadState(persist, prefs, now) {
     return { ...state, session: active.session, timer: active.timer, log: active.log ?? [], screen: 'focus' };
   }
   return state;
+}
+
+const SOUND_NAMES = { brown: 'Brown noise', rain: 'Rainfall', pink: 'Pink noise', binaural: 'Binaural beats', none: 'No sound' };
+
+/** Toast text for commands whose effect is not visible on the current screen, else null. */
+export function feedbackText(event, s) {
+  const onFocus = s.screen === 'focus' && !s.view.compact;
+  switch (event.name) {
+    case 'volumeUp':
+    case 'volumeDown':
+    case 'mute':
+      return onFocus ? null : s.sound.muted ? 'Sound muted' : `Volume ${s.sound.volume}%`;
+    case 'selectSound':
+      return onFocus ? null : `Sound: ${SOUND_NAMES[s.sound.id]}`;
+    case 'toggleHints':
+      return onFocus && s.timer.phase !== 'break' ? null : `Gesture hints ${s.view.hints ? 'on' : 'off'}`;
+    case 'toggleGlow':
+      return onFocus ? null : `Screen glow ${s.view.glow ? 'on' : 'off'}`;
+    case 'setPresence':
+      return s.view.presence === 'off' ? 'Presence: off' : `Presence: pause after ${s.view.presence === 120 ? '2 min' : '60 s'} away`;
+    case 'setSprintLength':
+      if (event.args.minutes == null) return null;
+      return s.session ? `Sprint length ${s.session.sprintMin} min from the next sprint` : null;
+    default:
+      return null;
+  }
 }
 
 function asArray(v) {

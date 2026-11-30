@@ -287,6 +287,12 @@ export function registerAppCommands(bus) {
   });
 
   bus.register({
+    name: 'skipSetup',
+    label: 'Skip, I’ll use keyboard and touch',
+    run: (s) => ({ screen: 'start', setupDone: true, ui: { ...s.ui, returnTo: null } }),
+  });
+
+  bus.register({
     name: 'finishTutorial',
     label: 'Continue',
     run: (s) => ({

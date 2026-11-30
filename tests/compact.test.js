@@ -5,14 +5,14 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createApp } from '../src/app.js';
-import { memoryStorage, mountDom, press, startFromForm, $, text } from './helpers.js';
+import { returningStorage, memoryStorage, mountDom, press, startFromForm, $, text } from './helpers.js';
 
 let app;
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(0);
   mountDom();
-  app = createApp(document, { storage: memoryStorage(), devices: false });
+  app = createApp(document, { storage: returningStorage(), devices: false });
 });
 afterEach(() => {
   app.destroy();

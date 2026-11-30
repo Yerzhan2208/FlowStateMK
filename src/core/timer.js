@@ -120,21 +120,43 @@ export function addMinutes(timer, minutes, now) {
   return { timer: next, events: [{ type: 'extend', minutes, at: now }] };
 }
 
+/**
+ * Going back to focus within this long after an early break restores the
+ * interrupted sprint instead of starting the next one, so an accidental
+ * swipe or B is easy to reverse (Golden Rule 6).
+ */
+export const RESTORE_WINDOW_MS = 10_000;
+
 /** B: end the current sprint early and start its break. */
 export function switchToBreak(timer, plan, now) {
   if (timer.phase !== 'focus') return { timer, events: [] };
-  const next = block('break', timer.sprintIndex, plan.breakMin * MINUTE, now);
+  const next = {
+    ...block('break', timer.sprintIndex, plan.breakMin * MINUTE, now),
+    interrupted: { remainingMs: remaining(timer, now), durationMs: timer.durationMs, at: now },
+  };
   return withStart(next, [blockEnd(timer, now, true)]);
 }
 
-/** F (or S, see skipBreak): end the break now and start the next sprint. */
+/** F: end the break now and start the next sprint (or restore the one just interrupted). */
 export function switchToFocus(timer, plan, now) {
   if (timer.phase !== 'break') return { timer, events: [] };
+  const back = timer.interrupted;
+  if (back && now - back.at <= RESTORE_WINDOW_MS && back.remainingMs > 0) {
+    const restored = {
+      ...block('focus', timer.sprintIndex, back.durationMs, now),
+      endsAt: now + back.remainingMs,
+      remainingMs: back.remainingMs,
+      restored: true,
+    };
+    return withStart(restored, [blockEnd(timer, now, true), { type: 'restoreSprint', sprint: timer.sprintIndex, at: now }]);
+  }
   return withStart(following(timer, plan, now), [blockEnd(timer, now, true)]);
 }
 
+/** S: skip the break and start the next sprint (never restores). */
 export function skipBreak(timer, plan, now) {
-  const result = switchToFocus(timer, plan, now);
+  if (timer.phase !== 'break') return { timer, events: [] };
+  const result = withStart(following(timer, plan, now), [blockEnd(timer, now, true)]);
   if (result.timer !== timer) result.events.unshift({ type: 'skipBreak', at: now });
   return result;
 }

@@ -4,7 +4,7 @@
  * menu and its key. Plus Start Session, Summary and persistence.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { mount, memoryStorage, press, startFromForm, $, $$, text } from './helpers.js';
+import { returningStorage, mount, memoryStorage, press, startFromForm, $, $$, text } from './helpers.js';
 import { KEYS } from '../src/core/persistence.js';
 
 const MIN = 60_000;
@@ -33,7 +33,7 @@ describe('Start Session', () => {
     ctx = mount();
   });
 
-  it('first visit opens on Start Session with an empty recent list and no status chips', () => {
+  it('a returning user with no history opens on Start Session with an empty recent list and no status chips', () => {
     expect(document.documentElement.dataset.screen).toBe('start');
     expect(text('.recent__empty')).toMatch(/recent sessions will appear here/);
     expect($('.menubar__chips').hidden).toBe(true);
@@ -237,9 +237,8 @@ describe('ending a session and the Summary (fig 4.14)', () => {
 
 describe('persistence', () => {
   it('returning users open on Start Session with their history, prefs and thoughts', () => {
-    const storage = memoryStorage();
+    const storage = returningStorage();
     ctx = mount({ storage });
-    press('Escape');
     startFromForm({ task: 'Lab report writing' });
     press('4');
     press('ArrowDown');
@@ -255,7 +254,7 @@ describe('persistence', () => {
   });
 
   it('a running session survives a reload', () => {
-    const storage = memoryStorage();
+    const storage = returningStorage();
     ctx = mount({ storage });
     startFromForm({ task: 'Reload me' });
     vi.advanceTimersByTime(3 * MIN);
@@ -269,7 +268,7 @@ describe('persistence', () => {
   });
 
   it('after a long absence the session comes back paused at the time it was last seen', () => {
-    const storage = memoryStorage();
+    const storage = returningStorage();
     ctx = mount({ storage });
     startFromForm({ task: 'Away' });
     vi.advanceTimersByTime(3 * MIN);
@@ -292,12 +291,15 @@ describe('persistence', () => {
       removeItem: () => {},
     };
     ctx = mount({ storage: broken });
+    // Nothing can be remembered, so every visit is a first visit.
+    expect(document.documentElement.dataset.screen).toBe('welcome');
+    $('.welcome__skip').click();
     startFromForm({ task: 'Still works' });
     expect(text('.ring__time')).toBe('25:00');
   });
 
   it('stores thoughts and sessions under versioned keys', () => {
-    const storage = memoryStorage();
+    const storage = returningStorage();
     ctx = mount({ storage });
     startFromForm({ task: 'Keys' });
     press('t');

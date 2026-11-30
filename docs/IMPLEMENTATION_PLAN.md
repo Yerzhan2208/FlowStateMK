@@ -6,7 +6,26 @@ Sources: `CLAUDE.md`, report section 4, `docs/screens/fig-4.*`, `docs/reference-
 
 ---
 
-## 1. Repo state (2026-11-30)
+## 0. Status (2026-11-30): all phases built
+
+Phases 0–8 are implemented and committed, one commit per phase. `npm test` runs 190 tests: pure logic, plus jsdom tests that drive the app the way a user would. The table below says what was checked how.
+
+| Area | Unit / jsdom tests | Checked in real Chrome | Still needs a person |
+| --- | --- | --- | --- |
+| Timer, Focus, Break, keys | yes | yes (fig 4.7, 4.11) | – |
+| Menus, Start, Summary, storage | yes | yes (fig 4.6, 4.8, 4.14), reload restores a running session | real Ctrl+E, lone Alt, Ctrl+N in full screen |
+| Sound (Web Audio) | generators, cues, controller | engine starts after a gesture, no errors (muted) | **listen** to brown/pink/rain/binaural + chimes |
+| Gestures | classifiers on synthetic frames, controller → bus | ml5 loads, exposes handPose | **camera test**: tune `config.js` on `/debug.html`, record fixtures, 5-minute typing test (BUILD_PLAN "done when") |
+| Voice | parser, controller with a fake recogniser | – | **mic test** in Chrome; check whether on-device recognition is offered |
+| Presence | tracker + app flow with fake checks | – | **camera test** (lighting, angle) |
+| Compact mode | in-window fallback | real Document PiP window opens on C, styles + 52 px Pause, "Parked" note fits | detection keeps running with the main tab hidden (needs camera) |
+| Welcome / setup | yes | yes (fig 4.4, 4.5 with camera off) | camera/mic permission prompts |
+
+The landmark tests use a synthetic hand model (`src/input/hand/handShape.js`), because real frames need someone in front of a camera. Record real ones with the **Record** button on `/debug.html` and save them to `tests/fixtures/landmarks/`. `tests/gestures.fixtures.test.js` then replays every file against its label.
+
+---
+
+## 1. Repo state (2026-11-30, before Phase 0)
 
 - Git repo initialised on `master`, **no commits**. Only `CLAUDE.md` and `docs/` exist. No `package.json` yet.
 - `docs/reference-html/*.html` are fixed 1280 × 800 frames with inline styles. They reference a missing `./support.js` (design-tool runtime) – ignore it.
@@ -266,3 +285,30 @@ Each has a proposed default that adds no new feature.
 | Q7 | 2 | Help items (Gesture guide ?, Voice commands, Camera tips) aren't drawn. | Gesture guide = menu map + gesture list (report 4.3 says so); Voice commands = the three phrases; Camera tips = the tips from the tutorial screen. |
 | Q8 | 5 | "Start 50-minute sprint" during a running session? | Works on Start Session only; ignored elsewhere. |
 | Q9 | 4 | "Hand raised to the side" for volume – exact trigger? | Wrist in the outer 25 % of the frame and above shoulder height for 300 ms; tuned in `config.js`. |
+
+**Decisions taken while building (defaults from the table above, unless noted):**
+- Q3: as proposed. Phase 8 also added reversal (see the Golden Rules review): F within 10 s of an early break restores the interrupted sprint.
+- Q4: either swipe direction toggles focus/break. The break note keeps the fig 4.11 copy ("Swipe left to return early").
+- Q5: the glow is the static inset glow from the reference screens, in the phase colour, toggled with G. It does not yet change with time left. **Open:** decide whether it should.
+- Q8: "Start 25/50-minute sprint" starts a session only when none is running. Otherwise a toast explains why nothing happened.
+- Q9: volume starts when an open hand is held in the outer 25 % of the frame for 300 ms (`config.gestures.wristVolume`).
+- **Q10 (new):** the report's V = 2R would set the volume to 0 the moment the overlay opens, because R is measured from the start point. The implementation moves *from the current volume*: V = clamp(V₀ ± f(|R|)), where f is the report's Go-Go function, so f(20 cm) = 100. See `src/input/hand/gogo.js`.
+- Voice privacy (R4): Chrome's on-device recognition is used when the browser offers it. Help › Voice commands says honestly whether audio leaves the device.
+- Compact mode: the page cannot choose where Chrome places the PiP window, so the "snapped to the top-right" requirement applies only to the in-window fallback. Chrome remembers where the user drags the PiP window.
+
+---
+
+## 7. Eight Golden Rules review (Phase 8)
+
+The report has no Eight Golden Rules table (BUILD_PLAN refers to one), so the app was checked against Shneiderman's rules directly.
+
+| Rule | How the app meets it | Gap found → fix |
+| --- | --- | --- |
+| 1. Consistency | One command bus. Menu, keys, buttons, gestures and voice run the same commands, with labels and keys from one registry (a test checks the CLAUDE.md table). | – |
+| 2. Universal usability | Keys for experts, menus for novices, gestures/voice optional. ARIA roles on the menus, visible focus, every command works without camera or mic. | No reduced-motion support → `prefers-reduced-motion` turns transitions off. |
+| 3. Informative feedback | Hold ring for the palm, theme change on swipe, volume overlay, voice capsule, chips, toasts for voice. | Volume/sound/hint/glow keys on Start Session and Presence changes from the menu had no visible result → a short toast (`feedbackText` in `src/app.js`). |
+| 4. Dialogs that yield closure | Summary ends the session. "Saved to thoughts", "Volume locked", confirm dialogs. | – |
+| 5. Prevent errors | End/New session confirm. Disabled items greyed. Shortcuts off in text fields. Ctrl+C only without a selection. Gesture cooldowns, size/region filters. Long presence timeout. | – |
+| 6. Easy reversal | Undo/Edit for voice thoughts, Keep paused, Clear done only removes ticked items. | An accidental swipe/B cost the whole sprint (F started the next one) → F within 10 s restores the interrupted sprint and says "Back to sprint N · mm:ss left". |
+| 7. Internal locus of control | Nothing happens without user input, except the explained presence pause, which can be turned off. Devices are toggled from the chips. Sound only while a session runs. | – |
+| 8. Reduce short-term memory load | Hint bar, key captions under buttons, shortcuts in menus, menu map in Help › Gesture guide. | – |
