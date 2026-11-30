@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Volume by Wrist Height</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#3F6B57}a:hover{color:#2E5242}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; position: relative; overflow: hidden; background: #F2F4F1; font-family: Manrope, sans-serif; color: #1E2925; box-shadow: inset 0 0 0 3px #A9C7B7, inset 0 0 140px rgba(79,127,105,0.30)">
+
+  <nav aria-label="Menu bar" style="position: absolute; top: 0; left: 0; right: 0; height: 44px; box-sizing: border-box; padding: 0 16px 0 24px; display: flex; align-items: center; gap: 2px; background: rgba(255,255,255,0.75); border-bottom: 1px solid #DCE2DE">
+    <div style="display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; margin-right: 18px">
+      <span style="width: 10px; height: 10px; border-radius: 5px; background: #4F7F69; display: inline-block"></span>FlowStateMK
+    </div>
+    <button style="height: 44px; padding: 0 14px; border: none; background: transparent; font-family: Manrope, sans-serif; font-size: 14px; font-weight: 600; color: #1E2925">Session</button>
+    <button style="height: 44px; padding: 0 14px; border: none; background: transparent; font-family: Manrope, sans-serif; font-size: 14px; font-weight: 600; color: #1E2925">Sound</button>
+    <button style="height: 44px; padding: 0 14px; border: none; background: transparent; font-family: Manrope, sans-serif; font-size: 14px; font-weight: 600; color: #1E2925">Thoughts</button>
+    <button style="height: 44px; padding: 0 14px; border: none; background: transparent; font-family: Manrope, sans-serif; font-size: 14px; font-weight: 600; color: #1E2925">View</button>
+    <button style="height: 44px; padding: 0 14px; border: none; background: transparent; font-family: Manrope, sans-serif; font-size: 14px; font-weight: 600; color: #1E2925">Help</button>
+    <div style="flex: 1"></div>
+    <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #5B6862">
+      <span style="display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 14px; background: #E3ECE6; color: #2E5242; font-weight: 600">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11V6a1.5 1.5 0 0 1 3 0v5M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V11M16 11V8.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-1a6 6 0 0 1-5.2-3L4 14.5a1.5 1.5 0 0 1 2.5-1.6L7 14"/></svg>Tracking wrist
+      </span>
+      <span style="display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 14px; background: #E3ECE6; color: #2E5242; font-weight: 600">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Mic
+      </span>
+      <span style="display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 14px; background: #E3ECE6; color: #2E5242; font-weight: 600">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>Present
+      </span>
+    </div>
+  </nav>
+
+  <div style="position: absolute; top: 64px; left: 0; right: 0; display: flex; justify-content: center">
+    <div style="display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border-radius: 16px; background: #E3ECE6; color: #2E5242; font-size: 13px; font-weight: 700; letter-spacing: 0.6px">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>
+      FOCUS · SPRINT 2 OF 4
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 460px; top: 112px; width: 360px; height: 360px">
+    <svg width="360" height="360" viewBox="0 0 360 360" aria-hidden="true" style="position: absolute; inset: 0">
+      <circle cx="180" cy="180" r="164" fill="none" stroke="#DCE2DE" stroke-width="6"/>
+      <circle cx="180" cy="180" r="164" fill="none" stroke="#4F7F69" stroke-width="6" stroke-linecap="round" stroke-dasharray="1030" stroke-dashoffset="265" transform="rotate(-90 180 180)"/>
+    </svg>
+    <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px">
+      <div style="font-size: 88px; font-weight: 300; letter-spacing: -3px; line-height: 1">18:39</div>
+      <div style="font-size: 15px; color: #5B6862">left of 25:00 · Calculus revision</div>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; top: 558px; display: flex; justify-content: center; align-items: flex-start; gap: 24px">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 10px">
+      <button style="width: 128px; height: 56px; border-radius: 28px; border: 1px solid #C9D3CD; background: #FFFFFF; color: #1E2925; font-family: Manrope, sans-serif; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>5 min
+      </button>
+      <span style="font-size: 12px; color: #5B6862">Key: +</span>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+      <button aria-label="Pause" style="width: 76px; height: 76px; border-radius: 38px; border: none; background: #1E2925; color: #F2F4F1; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(30,41,37,0.18)">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>
+      </button>
+      <span style="font-size: 12px; color: #1E2925; font-weight: 600">Pause · Space</span>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 10px">
+      <button style="width: 128px; height: 56px; border-radius: 28px; border: 1px solid #C9D3CD; background: #FFFFFF; color: #1E2925; font-family: Manrope, sans-serif; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8M9 4v4a3 3 0 0 0 6 0V4M6 20h12M8 20c0-4 8-4 8-8"/></svg>Break
+      </button>
+      <span style="font-size: 12px; color: #5B6862">Key: B</span>
+    </div>
+  </div>
+
+  <section aria-label="Sound" style="position: absolute; left: 40px; top: 120px; width: 240px; padding: 18px; box-sizing: border-box; border-radius: 18px; background: rgba(255,255,255,0.88); border: 1px solid #DCE2DE; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <div style="font-size: 12px; font-weight: 700; letter-spacing: 1.4px; color: #5B6862">SOUND</div>
+      <div style="font-size: 13px; font-weight: 700">62%</div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4F7F69" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 12h2M7 9v6M11 6v12M15 9v6M19 11v2"/></svg>
+      Brown noise
+    </div>
+    <div style="position: relative; height: 20px">
+      <div style="position: absolute; left: 0; right: 0; top: 7px; height: 6px; border-radius: 3px; background: #DCE2DE"></div>
+      <div style="position: absolute; left: 0; top: 7px; width: 62%; height: 6px; border-radius: 3px; background: #4F7F69"></div>
+      <div style="position: absolute; left: calc(62% - 10px); top: 0; width: 20px; height: 20px; border-radius: 10px; background: #FFFFFF; border: 2px solid #4F7F69; box-sizing: border-box"></div>
+    </div>
+    <div style="font-size: 12px; line-height: 1.5; color: #5B6862">Raise or lower your hand, or drag the slider</div>
+  </section>
+
+  <aside aria-label="Parked thoughts" style="position: absolute; top: 120px; right: 40px; width: 270px; display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: 1.4px; color: #5B6862">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/></svg>
+        THOUGHTS · 3
+      </div>
+      <a href="#" style="font-size: 12px; font-weight: 600">All (L)</a>
+    </div>
+    <div style="padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,0.88); border: 1px solid #DCE2DE; font-size: 14px; line-height: 1.4">Check assignment deadline<div style="font-size: 12px; color: #5B6862; margin-top: 4px">2 min ago · voice</div></div>
+    <div style="padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,0.88); border: 1px solid #DCE2DE; font-size: 14px; line-height: 1.4">Reply to team chat<div style="font-size: 12px; color: #5B6862; margin-top: 4px">9 min ago · voice</div></div>
+    <div style="padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,0.65); border: 1px solid #DCE2DE; font-size: 14px; line-height: 1.4; color: #5B6862">Email TA about lab 4<div style="font-size: 12px; margin-top: 4px">Sprint 1</div></div>
+  </aside>
+
+  <footer style="position: absolute; bottom: 28px; left: 0; right: 0; display: flex; justify-content: center">
+    <div style="display: flex; gap: 4px; padding: 6px; border-radius: 999px; background: rgba(255,255,255,0.8); border: 1px solid #DCE2DE; font-size: 13px; color: #5B6862">
+      <div style="display: flex; align-items: center; gap: 8px; padding: 6px 12px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11V6a1.5 1.5 0 0 1 3 0v5M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V11M16 11V8.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-1a6 6 0 0 1-5.2-3L4 14.5a1.5 1.5 0 0 1 2.5-1.6L7 14"/></svg>
+        Hold palm 1 s · pause
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px; padding: 6px 12px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>
+        Swipe · break
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px; padding: 6px 12px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/></svg>
+        Wrist height · volume
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px; padding: 6px 12px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        “Sudden thought…” · park idea
+      </div>
+    </div>
+  </footer>
+  <div style="position: absolute; left: 0; right: 0; top: 44px; bottom: 0; background: rgba(242,244,241,0.72)"></div>
+  <div role="dialog" aria-label="Adjusting volume" style="position: absolute; left: 390px; top: 104px; width: 500px; height: 440px; padding: 40px; box-sizing: border-box; border-radius: 32px; background: rgba(255,255,255,0.97); border: 1px solid #DCE2DE; box-shadow: 0 20px 60px rgba(30,41,37,0.12); display: flex; gap: 36px; align-items: center">
+    <div style="position: relative; width: 72px; height: 350px; flex-shrink: 0">
+      <div style="position: absolute; inset: 0; border-radius: 36px; background: #E3ECE6; overflow: hidden">
+        <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 72%; background: #4F7F69"></div>
+      </div>
+      <div style="position: absolute; left: -6px; right: -6px; bottom: calc(72% - 6px); height: 12px; border-radius: 6px; background: #FFFFFF; border: 2px solid #1E2925; box-sizing: border-box"></div>
+      <div style="position: absolute; left: 84px; top: 0; font-size: 12px; color: #5B6862">100</div>
+      <div style="position: absolute; left: 84px; top: 166px; font-size: 12px; color: #5B6862">50</div>
+      <div style="position: absolute; left: 84px; bottom: 0; font-size: 12px; color: #5B6862">0</div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 10px; padding-left: 12px">
+      <div style="font-size: 13px; font-weight: 700; letter-spacing: 1.4px; color: #2E5242">ADJUSTING VOLUME</div>
+      <div style="font-size: 72px; font-weight: 300; letter-spacing: -2px; line-height: 1">72%</div>
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4F7F69" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 12h2M7 9v6M11 6v12M15 9v6M19 11v2"/></svg>Brown noise
+      </div>
+      <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.5; color: #5B6862">
+        <div style="display: flex; gap: 10px"><span style="font-weight: 700; color: #1E2925">1</span><span>Move your wrist up or down</span></div>
+        <div style="display: flex; gap: 10px"><span style="font-weight: 700; color: #1E2925">2</span><span>Small moves change it slowly; big moves change it fast</span></div>
+        <div style="display: flex; gap: 10px"><span style="font-weight: 700; color: #1E2925">3</span><span>Close your hand to lock the level</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div style="position: absolute; right: 40px; top: 64px; width: 200px; height: 130px; border-radius: 18px; background: #26302C; overflow: hidden">
+    <svg width="200" height="130" viewBox="0 0 200 130" aria-hidden="true">
+      <path d="M150 20 L150 115" stroke="#7FB89B" stroke-width="2" stroke-dasharray="4 5"/>
+      <path d="M144 34 L150 24 L156 34 M144 101 L150 111 L156 101" stroke="#7FB89B" stroke-width="2" fill="none"/>
+      <g stroke="#BFE0CF" stroke-width="1.5" fill="none"><path d="M90 110 L90 80 M90 80 L68 64 L62 46 M90 80 L82 54 L80 32 M90 80 L94 52 L96 28 M90 80 L104 54 L110 34 M90 80 L114 70 L124 56"/></g>
+      <g fill="#FFFFFF"><circle cx="90" cy="110" r="3"/><circle cx="90" cy="80" r="3"/><circle cx="62" cy="46" r="3"/><circle cx="80" cy="32" r="3"/><circle cx="96" cy="28" r="3"/><circle cx="110" cy="34" r="3"/><circle cx="124" cy="56" r="3"/></g>
+    </svg>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

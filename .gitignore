@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+.vite/
+.claude/settings.local.json
+*.log
+.DS_Store
+Thumbs.db

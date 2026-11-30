@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Menu Map</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1280px; height: 520px; box-sizing: border-box; padding: 32px 40px; background: #FFFFFF; font-family: Manrope, sans-serif; color: #1E2925; display: flex; flex-direction: column; gap: 18px">
+  <div style="display: flex; align-items: baseline; justify-content: space-between">
+    <div style="font-size: 13px; font-weight: 700; letter-spacing: 1.6px; color: #5B6862">MENU MAP · 5 TITLES · 4–7 ITEMS EACH · MAX 2 LEVELS</div>
+    <div style="font-size: 12px; color: #5B6862">Shortcut keys shown at right · <span style="color: #A3ADA8">grey = disabled, not removed</span></div>
+  </div>
+  <div style="height: 44px; display: flex; align-items: center; gap: 2px; padding: 0 16px; border-radius: 12px; background: #F2F4F1; border: 1px solid #DCE2DE; font-size: 14px; font-weight: 700">
+    <span style="margin-right: 12px; display: flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 5px; background: #4F7F69; display: inline-block"></span>Menu bar</span>
+    <span style="color: #5B6862; font-weight: 500; font-size: 12px">Level 1 — always at the top screen edge</span>
+  </div>
+  <div style="flex: 1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px">
+
+    <div style="border: 1px solid #DCE2DE; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 2px; font-size: 13px">
+      <div style="font-size: 15px; font-weight: 700; padding: 0 6px 8px; color: #2E5242">Session</div>
+      <div style="display: flex; justify-content: space-between; padding: 4px 6px"><span>Pause / Resume</span><span style="color: #5B6862">Space</span></div>
+      <div style="display: flex; justify-content: space-between; padding: 4px 6px"><span>Add 5 minutes</span><span style="color: #5B6862">+</span></div>
+      <div style="display: flex; justify-content: space-between; padding: 4px 6px"><span>Switch to break</span><span style="color: #5B6862">B</span></div>
+      <div style="display: flex; justify-content: space-between; padding: 4px 6px; color: #A3ADA8"><span>Skip break</span><span>S</span></div>
+      <div style="height: 1px; margin: 4px 6px; background: #E5E9E6"></div>
+      <div style="display: flex; justify-content: space-between; padding: 4px 6px; font-weight: 600"><span>Sprint length</span><span>›</span></div>
+      <div style="padding: 2px 6px 2px 20px; color: #5B6862; border-left: 2px solid #A9C7B7; margin-left: 8px">25 min · 50 min · Custom…</div>
+      <div style="display: flex; justify-content: space-between; padding: 4px 6px"><span>Start new…</span><span style="color: #5B6862">Ctrl+N</span></div>
+      <div style="height: 1px; margin: 4px 6px; background: #E5E9E6"></div>
+      <div style="display: flex; justify-content: space-between; padding: 4px 6px"><span>End session…</span><span style="color: #5B6862">Ctrl+E</span></div>
+    </div>
+
+    <div style="border: 1px solid #DCE2DE; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 2px; font-size: 13px">
+      <div style="font-size: 15px; font-weight: 700; padding: 0 6px 8px; color: #2E5242">Sound</div>
+      <div style="display: flex; justify-content: space-between; padding: 4px 6px"><span>● Brown noise</span><span style="color: #5B6862">1</span></div>
+      <div style="display: flex; justify-content: space-between; padding: 4px 6px"><span>○ Rainfall</span><span style="color: #5B6862">2</span></div>
+      <div style="display: flex; justify-content: space-between; padding: 4px 6px"><span>○ Pink noise</span><span style="color: #5B6862">3</span></div>
+      <div style="display: flex; justify-content: space-between; padding: 4px 6px"><span>○ Binaural beats</span><span style="color: #5B6862">4</span></div>
+      <div style="height: 1px; margin: 4px 6px; background: #E5E9E6"></div>
+      <div style="display: flex; justify-content: space-between; padding: 4px 6px"><span>Volume up</span><span style="color: #5B6862">↑</span></div>
+      <div style="display: flex; justify-content: space-between; padding: 4px 6px"><span>Volume down</span><span style="color: #5B6862">↓</span></div>
+      <div style="display: flex; justify-content: space-between; padding: 4px 6px"><span>Mute</span><span style="color: #5B6862">M</span></div>
+    </div>
+
+    <div style="border: 1px solid #DCE2DE; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 2px; font-size: 13px">
+      <div style="font-size: 15px; font-weight: 700; padding: 0 6px 8px; color: #2E5242">Thoughts</div>
+      <div style="display: flex; justify-content: space-between; padding: 4px 6px"><span>Park a thought…</span><span style="color: #5B6862">T</span></div>
+      <div style="display: flex; justify-content: space-between; padding: 4px 6px"><span>Show all</span><span style="color: #5B6862">L</span></div>
+      <div style="height: 1px; margin: 4px 6px; background: #E5E9E6"></div>
+      <div style="display: flex; justify-content: space-between; padding: 4px 6px"><span>Copy all</span><span style="color: #5B6862">Ctrl+C</span></div>
+      <div style="display: flex; justify-content: space-between; padding: 4px 6px"><span>Clear done</span><span style="color: #5B6862"></span></div>
+    </div>
+
+    <div style="border: 1px solid #DCE2DE; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 2px; font-size: 13px">
+      <div style="font-size: 15px; font-weight: 700; padding: 0 6px 8px; color: #2E5242">View</div>
+      <div style="display: flex; justify-content: space-between; padding: 4px 6px"><span>Compact mode</span><span style="color: #5B6862">C</span></div>
+      <div style="display: flex; justify-content: space-between; padding: 4px 6px"><span>Full screen</span><span style="color: #5B6862">F11</span></div>
+      <div style="height: 1px; margin: 4px 6px; background: #E5E9E6"></div>
+      <div style="display: flex; justify-content: space-between; padding: 4px 6px"><span>✓ Gesture hints</span><span style="color: #5B6862">H</span></div>
+      <div style="display: flex; justify-content: space-between; padding: 4px 6px"><span>✓ Screen glow</span><span style="color: #5B6862">G</span></div>
+      <div style="display: flex; justify-content: space-between; padding: 4px 6px; font-weight: 600"><span>Presence</span><span>›</span></div>
+      <div style="padding: 2px 6px 2px 20px; color: #5B6862; border-left: 2px solid #A9C7B7; margin-left: 8px">Pause after 60 s · 2 min · Off</div>
+    </div>
+
+    <div style="border: 1px solid #DCE2DE; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 2px; font-size: 13px">
+      <div style="font-size: 15px; font-weight: 700; padding: 0 6px 8px; color: #2E5242">Help</div>
+      <div style="display: flex; justify-content: space-between; padding: 4px 6px"><span>Gesture guide</span><span style="color: #5B6862">?</span></div>
+      <div style="display: flex; justify-content: space-between; padding: 4px 6px"><span>Voice commands</span><span style="color: #5B6862"></span></div>
+      <div style="display: flex; justify-content: space-between; padding: 4px 6px"><span>Camera tips</span><span style="color: #5B6862"></span></div>
+      <div style="height: 1px; margin: 4px 6px; background: #E5E9E6"></div>
+      <div style="display: flex; justify-content: space-between; padding: 4px 6px"><span>Replay tutorial</span><span style="color: #5B6862"></span></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":520}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

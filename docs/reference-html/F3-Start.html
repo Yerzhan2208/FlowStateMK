@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Start Session</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#3F6B57}a:hover{color:#2E5242}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; position: relative; overflow: hidden; background: #F2F4F1; font-family: Manrope, sans-serif; color: #1E2925">
+
+  <nav aria-label="Menu bar" style="position: absolute; top: 0; left: 0; right: 0; height: 44px; box-sizing: border-box; padding: 0 16px 0 24px; display: flex; align-items: center; gap: 2px; background: rgba(255,255,255,0.75); border-bottom: 1px solid #DCE2DE">
+    <div style="display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; margin-right: 18px">
+      <span style="width: 10px; height: 10px; border-radius: 5px; background: #4F7F69; display: inline-block"></span>FlowStateMK
+    </div>
+    <button style="height: 44px; padding: 0 14px; border: none; background: transparent; font-family: Manrope, sans-serif; font-size: 14px; font-weight: 600; color: #1E2925">Session</button>
+    <button style="height: 44px; padding: 0 14px; border: none; background: transparent; font-family: Manrope, sans-serif; font-size: 14px; font-weight: 600; color: #1E2925">Sound</button>
+    <button style="height: 44px; padding: 0 14px; border: none; background: transparent; font-family: Manrope, sans-serif; font-size: 14px; font-weight: 600; color: #1E2925">Thoughts</button>
+    <button style="height: 44px; padding: 0 14px; border: none; background: transparent; font-family: Manrope, sans-serif; font-size: 14px; font-weight: 600; color: #1E2925">View</button>
+    <button style="height: 44px; padding: 0 14px; border: none; background: transparent; font-family: Manrope, sans-serif; font-size: 14px; font-weight: 600; color: #1E2925">Help</button>
+  </nav>
+
+  <div style="position: absolute; left: 80px; right: 80px; top: 92px; bottom: 56px; display: flex; gap: 40px">
+
+    <section style="width: 420px; display: flex; flex-direction: column; gap: 14px">
+      <div>
+        <div style="font-size: 13px; font-weight: 700; letter-spacing: 1.4px; color: #4F7F69">RECENT SESSIONS</div>
+        <h1 style="margin: 8px 0 0; font-size: 32px; font-weight: 300; letter-spacing: -0.6px">Pick up where you left off</h1>
+      </div>
+      <a href="Main.dc.html" style="display: flex; align-items: center; gap: 16px; padding: 18px; border-radius: 18px; background: #FFFFFF; border: 1.5px solid #4F7F69; text-decoration: none; color: #1E2925">
+        <div style="flex: 1">
+          <div style="font-size: 16px; font-weight: 600">Calculus revision</div>
+          <div style="font-size: 13px; color: #5B6862; margin-top: 4px">4 × 25 min · Brown noise · yesterday</div>
+        </div>
+        <span style="height: 44px; padding: 0 18px; border-radius: 22px; background: #1E2925; color: #F2F4F1; font-size: 14px; font-weight: 600; display: flex; align-items: center">Start</span>
+      </a>
+      <a href="#" style="display: flex; align-items: center; gap: 16px; padding: 18px; border-radius: 18px; background: #FFFFFF; border: 1px solid #DCE2DE; text-decoration: none; color: #1E2925">
+        <div style="flex: 1">
+          <div style="font-size: 16px; font-weight: 600">Lab report writing</div>
+          <div style="font-size: 13px; color: #5B6862; margin-top: 4px">3 × 50 min · Rainfall · Monday</div>
+        </div>
+        <span style="height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid #C9D3CD; font-size: 14px; font-weight: 600; display: flex; align-items: center">Start</span>
+      </a>
+      <a href="#" style="display: flex; align-items: center; gap: 16px; padding: 18px; border-radius: 18px; background: #FFFFFF; border: 1px solid #DCE2DE; text-decoration: none; color: #1E2925">
+        <div style="flex: 1">
+          <div style="font-size: 16px; font-weight: 600">CS3483 project</div>
+          <div style="font-size: 13px; color: #5B6862; margin-top: 4px">4 × 25 min · No sound · last week</div>
+        </div>
+        <span style="height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid #C9D3CD; font-size: 14px; font-weight: 600; display: flex; align-items: center">Start</span>
+      </a>
+      <div style="font-size: 13px; color: #5B6862; margin-top: 4px">Or say “Start 50-minute sprint”</div>
+    </section>
+
+    <section aria-label="New session" style="flex: 1; padding: 32px; box-sizing: border-box; border-radius: 24px; background: #FFFFFF; border: 1px solid #DCE2DE; display: flex; flex-direction: column; gap: 24px">
+      <div style="font-size: 20px; font-weight: 600">New session</div>
+
+      <label style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; font-weight: 700">What are you working on?
+        <input type="text" value="Linear algebra problem set" style="height: 48px; padding: 0 14px; border: 1px solid #C9D3CD; border-radius: 10px; font-family: Manrope, sans-serif; font-size: 15px; font-weight: 400; color: #1E2925">
+      </label>
+
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+        <fieldset style="margin: 0; padding: 0; border: none; display: flex; flex-direction: column; gap: 10px">
+          <legend style="font-size: 14px; font-weight: 700; margin-bottom: 10px">Sprint length</legend>
+          <label style="display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 14px; border-radius: 10px; border: 1.5px solid #4F7F69; background: #F3F7F4; font-size: 15px"><input type="radio" name="len" checked style="width: 18px; height: 18px; accent-color: #4F7F69">25 minutes</label>
+          <label style="display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #C9D3CD; font-size: 15px"><input type="radio" name="len" style="width: 18px; height: 18px; accent-color: #4F7F69">50 minutes</label>
+        </fieldset>
+
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <label style="font-size: 14px; font-weight: 700; margin-bottom: 10px">Number of sprints</label>
+          <div style="display: flex; align-items: center; height: 44px; border: 1px solid #C9D3CD; border-radius: 10px; overflow: hidden">
+            <button aria-label="Fewer" style="width: 48px; height: 44px; border: none; border-right: 1px solid #C9D3CD; background: #FAFBFA; font-family: Manrope, sans-serif; font-size: 20px; color: #1E2925">−</button>
+            <span style="flex: 1; text-align: center; font-size: 15px; font-weight: 600">4</span>
+            <button aria-label="More" style="width: 48px; height: 44px; border: none; border-left: 1px solid #C9D3CD; background: #FAFBFA; font-family: Manrope, sans-serif; font-size: 20px; color: #1E2925">+</button>
+          </div>
+          <div style="font-size: 12px; color: #5B6862">5-minute break after each sprint</div>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <label style="font-size: 14px; font-weight: 700">Soundscape</label>
+          <div style="display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 14px; border: 1px solid #C9D3CD; border-radius: 10px; font-size: 15px">
+            Brown noise
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5B6862" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <div style="font-size: 14px; font-weight: 700">Options <span style="font-weight: 400; color: #5B6862">(optional)</span></div>
+          <label style="display: flex; align-items: center; gap: 10px; font-size: 14px; height: 22px"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #4F7F69">Pause when I step away</label>
+          <label style="display: flex; align-items: center; gap: 10px; font-size: 14px; height: 22px"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #4F7F69">Soft chime at the end</label>
+        </div>
+      </div>
+
+      <div style="margin-top: auto; display: flex; align-items: center; justify-content: space-between">
+        <div style="font-size: 13px; color: #5B6862">Ends about 12:10 · total 1 h 55 min</div>
+        <a href="Main.dc.html" style="height: 56px; padding: 0 32px; border-radius: 28px; background: #1E2925; color: #F2F4F1; font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 10px; text-decoration: none">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5v14l11-7z"/></svg>Start focusing
+        </a>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
