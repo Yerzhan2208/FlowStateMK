@@ -805,3 +805,369 @@
   font-weight: 600;
   box-shadow: var(--shadow-raised);
 }
+
+/* ---------- Status chips as buttons ---------- */
+.chip--button {
+  border: none;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.chip--button[data-state='off'] {
+  border: 1px dashed var(--border);
+}
+.chip--button:hover {
+  filter: brightness(0.97);
+}
+
+/* ---------- Hold ring around Pause (open palm feedback) ---------- */
+.pause-wrap {
+  position: relative;
+  width: var(--pause-size);
+  height: var(--pause-size);
+}
+.hold {
+  position: absolute;
+  left: -12px;
+  top: -12px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.hold.is-active {
+  opacity: 1;
+}
+.hold__arc {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+/* ---------- Volume overlay (F4-Volume.html) ---------- */
+.vol-overlay {
+  position: fixed;
+  inset: var(--menu-bar-h) 0 0 0;
+  z-index: 65;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 600ms ease;
+}
+.vol-overlay.is-fading {
+  opacity: 0;
+}
+.vol {
+  position: relative;
+  width: 500px;
+  height: 440px;
+  padding: 40px;
+  border-radius: 32px;
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid var(--border);
+  box-shadow: 0 20px 60px rgba(30, 41, 37, 0.12);
+  display: flex;
+  gap: 36px;
+  align-items: center;
+}
+.vbar {
+  position: relative;
+  width: 72px;
+  height: 350px;
+  flex-shrink: 0;
+}
+.vbar__track {
+  position: absolute;
+  inset: 0;
+  border-radius: 36px;
+  background: var(--accent-tint);
+  overflow: hidden;
+}
+.vbar__fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--accent);
+  transition: height 80ms linear;
+}
+.vbar__knob {
+  position: absolute;
+  left: -6px;
+  right: -6px;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--white);
+  border: 2px solid var(--ink);
+  transition: bottom 80ms linear;
+}
+.vbar__tick {
+  position: absolute;
+  left: 84px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.vol__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-left: 12px;
+}
+.vol__eyebrow {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--accent-deep);
+}
+.vol__pct {
+  font-size: 72px;
+  font-weight: 300;
+  letter-spacing: -2px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.vol__sound {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.vol__icon {
+  display: flex;
+  color: var(--accent);
+}
+.vol__steps {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.vol__step {
+  display: flex;
+  gap: 10px;
+}
+.vol__n {
+  font-weight: 700;
+  color: var(--text);
+}
+.vol__camera {
+  position: absolute;
+  right: 40px;
+  top: 20px;
+  width: 200px;
+  height: 130px;
+  border-radius: 18px;
+  background: #26302c;
+  overflow: hidden;
+}
+
+/* ---------- Gesture Tutorial (F2-Tutorial.html) ---------- */
+.tutorial-screen {
+  min-height: 100vh;
+  min-width: 1100px;
+  padding: 40px;
+  display: flex;
+  gap: 40px;
+}
+.tut__camera {
+  flex: 1;
+  min-height: 600px;
+  border-radius: 28px;
+  background: #26302c;
+  position: relative;
+  overflow: hidden;
+}
+.tut__canvas {
+  position: absolute;
+  inset: 0;
+}
+.tut__canvas canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+.tut__chip {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.4);
+  color: #fff;
+  font-size: 13px;
+}
+.tut__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: #a3ada8;
+}
+.tut__dot.is-on {
+  background: #7fb89b;
+}
+.tut__off {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 40px;
+  text-align: center;
+  color: #e3ece6;
+}
+.tut__off-title {
+  font-size: 22px;
+  font-weight: 600;
+}
+.tut__off-text {
+  max-width: 420px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #bfe0cf;
+}
+.tut__off .btn-primary {
+  background: var(--white);
+  color: var(--ink);
+  margin-top: 8px;
+}
+.tut__do {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 24px;
+  padding: 16px 20px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.92);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.tut__do-text {
+  flex: 1;
+}
+.tut__do-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+.tut__do-hint {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.tut__ring {
+  width: 52px;
+  height: 52px;
+  position: relative;
+  flex-shrink: 0;
+}
+.tut__pct {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+.tut__side {
+  width: 380px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-top: 8px;
+}
+.tut__step {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--white);
+  border: 1px solid var(--border);
+}
+.tut__step.is-current {
+  background: var(--tint);
+  border: 1.5px solid var(--sage);
+}
+.tut__step.is-current .tut__step-title {
+  color: var(--deep);
+}
+.tut__step.is-current .tut__step-what {
+  color: var(--sage-link);
+}
+.tut__step--voice {
+  border: 1px dashed var(--sage-soft);
+}
+.tut__badge {
+  width: 32px;
+  height: 32px;
+  border-radius: 16px;
+  background: var(--bg);
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-weight: 700;
+  font-size: 14px;
+}
+.tut__step.is-current .tut__badge {
+  background: var(--white);
+  color: var(--deep);
+}
+.tut__step.is-done .tut__badge {
+  background: var(--sage);
+  color: var(--white);
+}
+.tut__step-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+.tut__step-what {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.tut__mic {
+  align-self: flex-start;
+  margin-top: -10px;
+}
+.tut__tips {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.tut__tips-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--text);
+}
+.tut__nav {
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.tut__back {
+  font-size: 14px;
+  text-decoration: none;
+}

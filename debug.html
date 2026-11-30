@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FlowStateMK · gesture debug</title>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap" rel="stylesheet" />
+    <style>
+      body { margin: 0; padding: 24px; font-family: Manrope, sans-serif; background: #F2F4F1; color: #1E2925; }
+      h1 { font-size: 20px; margin: 0 0 4px; }
+      p { margin: 0 0 16px; color: #5B6862; font-size: 14px; }
+      .wrap { display: flex; gap: 24px; align-items: flex-start; }
+      #view { border-radius: 16px; overflow: hidden; background: #26302C; width: 640px; height: 480px; }
+      .panel { flex: 1; max-width: 460px; display: flex; flex-direction: column; gap: 12px; }
+      pre { margin: 0; padding: 14px; border-radius: 12px; background: #fff; border: 1px solid #DCE2DE; font-size: 13px; line-height: 1.6; white-space: pre-wrap; }
+      .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+      button, select { height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #C9D3CD; background: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+      button.primary { background: #1E2925; color: #F2F4F1; border: none; }
+      #log { max-height: 200px; overflow: auto; }
+      a { color: #3F6B57; }
+    </style>
+  </head>
+  <body>
+    <h1>Gesture debug</h1>
+    <p>Draws the landmarks and prints what each classifier sees, so thresholds in <code>src/config.js</code> can be tuned.
+      Record a few seconds of a gesture and save it to <code>tests/fixtures/landmarks/</code>: the tests replay it.
+      <a href="/">Back to the app</a></p>
+    <div class="wrap">
+      <div id="view"></div>
+      <div class="panel">
+        <div class="row">
+          <button id="start" class="primary">Start camera</button>
+          <select id="label" aria-label="What you will record">
+            <option value="openPalm">Open palm, held still (should pause)</option>
+            <option value="swipeLeft">Swipe left</option>
+            <option value="swipeRight">Swipe right</option>
+            <option value="raiseSide">Hand raised to the side, moved up and down (volume)</option>
+            <option value="fist">Closed fist</option>
+            <option value="typing">Typing normally (should do nothing)</option>
+            <option value="none">Anything else (should do nothing)</option>
+          </select>
+          <button id="rec">Record 4 s</button>
+        </div>
+        <pre id="out">Camera off.</pre>
+        <pre id="log"></pre>
+      </div>
+    </div>
+    <script type="module" src="/src/debug.js"></script>
+  </body>
+</html>

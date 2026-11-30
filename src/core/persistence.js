@@ -52,6 +52,12 @@ export function prefsFrom(state) {
     sound: { id: state.sound.id, volume: state.sound.volume, muted: state.sound.muted },
     view: { hints: state.view.hints, glow: state.view.glow, presence: state.view.presence },
     draft: state.draft,
+    setupDone: state.setupDone,
+    // Remember devices the user turned on, to restart them next time without a prompt.
+    devices: {
+      camera: state.devices.camera === 'on' || state.devices.camera === 'starting' ? 'on' : 'off',
+      mic: state.devices.mic === 'on' || state.devices.mic === 'starting' ? 'on' : 'off',
+    },
   };
 }
 

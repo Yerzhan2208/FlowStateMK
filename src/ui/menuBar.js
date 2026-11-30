@@ -31,7 +31,12 @@ export function mountMenuBar(root, { store, bus }) {
   const win = doc.defaultView;
 
   // ---------- static structure ----------
-  const chips = { hand: chip(icons.hand()), mic: chip(icons.mic()), face: chip(icons.person()) };
+  // Hand and Mic chips are buttons: a click turns the camera / microphone on or off.
+  const chips = {
+    hand: chip(icons.hand(), () => bus.dispatch('toggleCamera', {}, { source: 'pointer' }), 'camera'),
+    mic: chip(icons.mic(), () => bus.dispatch('toggleMic', {}, { source: 'pointer' }), 'microphone'),
+    face: chip(icons.person()),
+  };
   const titles = MENUS.map((menu, index) => {
     const btn = h('button', {
       class: 'menubar__title',
@@ -195,12 +200,17 @@ export function mountMenuBar(root, { store, bus }) {
   }
 
   function sync(state) {
-    const visible = state.screen !== 'summary';
+    const visible = state.screen === 'start' || state.screen === 'focus';
     nav.hidden = !visible;
     chipRow.hidden = state.screen !== 'focus';
+    const device = { hand: state.devices?.camera, mic: state.devices?.mic, face: state.devices?.camera };
     for (const key of Object.keys(chips)) {
       const value = state.status[key] ?? 'off';
-      chips[key].set(CHIP_TEXT[key][value] ?? value, value);
+      const d = device[key];
+      let text = CHIP_TEXT[key][value] ?? value;
+      if (value === 'off' && d === 'starting') text = `${CHIP_TEXT[key].idle ?? CHIP_TEXT[key].present ?? CHIP_TEXT[key].listening}…`;
+      if (value === 'off' && d === 'denied') text = `${text.replace(' off', '')} blocked`;
+      chips[key].set(text, value);
     }
 
     const index = state.ui.menu;
@@ -315,14 +325,21 @@ export function mountMenuBar(root, { store, bus }) {
   };
 }
 
-function chip(icon) {
+function chip(icon, onClick, device) {
   const label = h('span');
-  const el = h('span', { class: 'chip' }, icon, label);
+  const el = onClick
+    ? h('button', { class: 'chip chip--button', type: 'button' }, icon, label)
+    : h('span', { class: 'chip' }, icon, label);
+  if (onClick) el.addEventListener('click', onClick);
   return {
     el,
     set(text, value) {
       setText(label, text);
       el.dataset.state = value;
+      if (device) {
+        el.setAttribute('aria-label', value === 'off' ? `${text}. Turn on the ${device}` : `${text}. Turn off the ${device}`);
+        el.title = value === 'off' ? `Turn on the ${device}` : `Turn off the ${device}`;
+      }
     },
   };
 }

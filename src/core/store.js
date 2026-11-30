@@ -49,7 +49,8 @@ export function createStore(initialState = {}) {
 /** Initial app state. */
 export function initialState(now = Date.now()) {
   return {
-    screen: 'start', // 'start' | 'focus' | 'summary'  (welcome + tutorial: Phase 8)
+    screen: 'start', // 'welcome' | 'tutorial' | 'start' | 'focus' | 'summary'
+    setupDone: false,
     now,
     session: null,
     timer: createTimer(),
@@ -60,7 +61,10 @@ export function initialState(now = Date.now()) {
     thoughts: [], // all thoughts, each tagged with its sessionId
     view: { compact: false, hints: true, glow: true, presence: 60, fullscreen: false },
     status: { hand: 'off', mic: 'off', face: 'off' },
-    ui: { menu: null, overlay: null, toast: null },
+    // Device state: 'off' | 'starting' | 'on' | 'denied' | 'error' | 'unsupported'
+    devices: { camera: 'off', mic: 'off' },
+    gesture: { palm: 0, volume: null }, // feedback for the hold ring and the volume overlay
+    ui: { menu: null, overlay: null, toast: null, returnTo: null },
     log: [], // current session's events
   };
 }

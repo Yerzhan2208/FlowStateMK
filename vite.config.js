@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { resolve } from 'node:path';
 
 export default defineConfig({
   server: {
@@ -7,10 +8,18 @@ export default defineConfig({
     port: 5173,
   },
   optimizeDeps: {
-    // ml5 is only imported lazily (after camera permission). Without this,
-    // Vite discovers it on first use in dev and reloads the page, which
-    // would wipe a running session.
-    include: ['ml5'],
+    // ml5 and p5 are only imported lazily (after camera permission). Without
+    // this, Vite discovers them on first use in dev and reloads the page,
+    // which would wipe a running session.
+    include: ['ml5', 'p5'],
+  },
+  build: {
+    rollupOptions: {
+      input: {
+        main: resolve(import.meta.dirname, 'index.html'),
+        debug: resolve(import.meta.dirname, 'debug.html'),
+      },
+    },
   },
   test: {
     // Pure-logic tests run in node. Tests that need the DOM opt in with

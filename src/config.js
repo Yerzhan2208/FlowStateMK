@@ -1,7 +1,7 @@
 /**
  * Every tunable number lives here. Values come from CLAUDE.md and report
- * section 4. Gesture thresholds are first guesses; tune them on debug.html
- * in Phase 4.
+ * section 4. Gesture thresholds are first guesses; tune them on
+ * /debug.html with a real camera.
  */
 export const config = Object.freeze({
   timer: {
@@ -21,31 +21,42 @@ export const config = Object.freeze({
 
   gestures: {
     openPalm: {
-      holdMs: 1000,
-      cooldownMs: 1500,
-      maxWristMovePx: 25, // movement allowed while "held still"
+      holdMs: 1000, // report: held still for 1.0 s
+      cooldownMs: 1500, // report: then a 1.5 s cooldown
+      maxMoveRatio: 0.25, // wrist may drift this fraction of the hand size and still count as "still"
     },
     swipe: {
-      windowMs: 300,
-      minVelocityPxPerMs: 1.2,
+      windowMs: 300, // wrist must cover the distance within ~300 ms
+      minDistance: 0.22, // fraction of the frame width
+      maxSlope: 0.6, // |dy| / |dx|: mostly horizontal
       cooldownMs: 1200,
     },
     wristVolume: {
-      linearLimitCm: 10, // V = 2R up to here
+      linearLimitCm: 10, // V = 2R up to here (report 4.10)
       handRefCm: 9, // assumed wrist -> middle-finger knuckle length
       sideZone: 0.25, // outer fraction of the frame that counts as "to the side"
-      fistLockMs: 300,
+      armMs: 300, // hand held in the side zone this long before the overlay opens
+      fistLockMs: 300, // closed fist held this long locks the level
+      lostMs: 1000, // hand gone this long ends the adjustment
+      maxWristY: 0.85, // wrist must be above this fraction of the frame height
     },
-    minHandSizePx: 60, // ignore small (far away / on the desk) hands
+    minHandSizePx: 40, // ignore small (far away / on the desk) hands, at 640 × 480
+    maxFps: 30,
+  },
+
+  camera: {
+    width: 640,
+    height: 480,
   },
 
   voice: {
     capsuleMs: 4000,
     restartDelayMs: 300,
+    lang: 'en-US',
   },
 
   presence: {
-    checkIntervalMs: 1000,
+    checkIntervalMs: 1000, // faceMesh once per second, not every frame
     options: [60, 120, 'off'], // seconds, View › Presence
     defaultAwayS: 60,
   },

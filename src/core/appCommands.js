@@ -250,8 +250,45 @@ export function registerAppCommands(bus) {
   bus.register({
     name: 'replayTutorial',
     label: 'Replay tutorial',
-    enabled: () => false, // the tutorial screen arrives in Phase 4
-    run: () => null,
+    enabled: (s) => s.screen !== 'tutorial',
+    run: (s) => ({ screen: 'tutorial', ui: { ...s.ui, overlay: null, menu: null, returnTo: s.screen } }),
+  });
+
+  bus.register({
+    name: 'finishTutorial',
+    label: 'Continue',
+    run: (s) => ({
+      screen: s.ui.returnTo && s.ui.returnTo !== 'welcome' && s.ui.returnTo !== 'tutorial' ? s.ui.returnTo : 'start',
+      setupDone: true,
+      ui: { ...s.ui, returnTo: null },
+    }),
+  });
+
+  bus.register({
+    name: 'tutorialBack',
+    label: 'Back',
+    run: (s) => ({ screen: s.ui.returnTo ?? (s.setupDone ? 'start' : 'welcome'), ui: { ...s.ui, returnTo: null } }),
+  });
+
+  // ---------- Devices ----------
+  bus.register({
+    name: 'toggleCamera',
+    label: 'Camera',
+    enabled: (s) => s.devices.camera !== 'unsupported',
+    run: (_s, _args, ctx) => {
+      ctx.effects?.toggleCamera?.();
+      return null; // state.devices follows what the camera actually does
+    },
+  });
+
+  bus.register({
+    name: 'toggleMic',
+    label: 'Microphone',
+    enabled: (s) => s.devices.mic !== 'unsupported',
+    run: (_s, _args, ctx) => {
+      ctx.effects?.toggleMic?.();
+      return null;
+    },
   });
 
   // ---------- UI ----------
@@ -259,7 +296,7 @@ export function registerAppCommands(bus) {
     name: 'openMenu',
     label: 'Open menu',
     key: 'Alt',
-    enabled: (s) => s.screen !== 'summary',
+    enabled: (s) => s.screen === 'start' || s.screen === 'focus',
     // Alt (no index) toggles the first menu. A title click toggles its menu.
     // { index, force: true } switches menus while one is open (hover, ← →).
     run: (s, { index, force }) => {

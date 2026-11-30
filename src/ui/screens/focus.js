@@ -48,6 +48,15 @@ export function mountFocusScreen(root, { store, bus, now }) {
   const addBtn = h('button', { class: 'btn-secondary', type: 'button', onclick: dispatch('addFiveMinutes') },
     icons.plus(), '5 min');
   const pauseBtn = h('button', { class: 'btn-pause', type: 'button', onclick: dispatch('togglePause') });
+  // Hold ring: fills while an open palm is held (1 s), the gesture's feedback (CLAUDE.md).
+  const HOLD_R = 46;
+  const HOLD_C = 2 * Math.PI * HOLD_R;
+  const holdArc = svgEl('circle', {
+    class: 'hold__arc', cx: 50, cy: 50, r: HOLD_R,
+    'stroke-dasharray': HOLD_C.toFixed(1), 'stroke-dashoffset': HOLD_C.toFixed(1),
+    transform: 'rotate(-90 50 50)',
+  });
+  const holdRing = svgEl('svg', { class: 'hold', width: 100, height: 100, viewBox: '0 0 100 100', 'aria-hidden': 'true' }, holdArc);
   const pauseCaption = h('span', { class: 'cmd__caption cmd__caption--strong' });
   const switchBtn = h('button', { class: 'btn-secondary', type: 'button' });
   const switchCaption = h('span', { class: 'cmd__caption' });
@@ -57,7 +66,7 @@ export function mountFocusScreen(root, { store, bus, now }) {
   });
   const commands = h('div', { class: 'commands' },
     h('div', { class: 'cmd cmd--secondary' }, addBtn, h('span', { class: 'cmd__caption' }, 'Key: +')),
-    h('div', { class: 'cmd' }, pauseBtn, pauseCaption),
+    h('div', { class: 'cmd' }, h('div', { class: 'pause-wrap' }, holdRing, pauseBtn), pauseCaption),
     h('div', { class: 'cmd cmd--secondary' }, switchBtn, switchCaption),
   );
 
@@ -152,6 +161,10 @@ export function mountFocusScreen(root, { store, bus, now }) {
       setText(switchCaption, isBreak ? 'Key: F' : 'Key: B');
       last.isBreak = isBreak;
     }
+    const palm = active ? state.gesture?.palm ?? 0 : 0;
+    holdArc.setAttribute('stroke-dashoffset', (HOLD_C * (1 - palm)).toFixed(1));
+    holdRing.classList.toggle('is-active', palm > 0);
+
     addBtn.disabled = !active;
     pauseBtn.disabled = !active;
     switchBtn.disabled = !active;

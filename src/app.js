@@ -4,18 +4,28 @@ import { registerTimerCommands } from './core/timerCommands.js';
 import { registerAppCommands } from './core/appCommands.js';
 import { startClock } from './core/clock.js';
 import { draftFrom } from './core/session.js';
+import { createSignals } from './core/signals.js';
 import { createPersistence, KEYS, prefsFrom, activeFrom, restoreActive } from './core/persistence.js';
 import { isRunning } from './core/timer.js';
 import { attachKeyboard } from './input/keyboard.js';
+import { createGestureController } from './input/hand/gestureController.js';
+import { createDevices } from './input/devices.js';
 import { mountMenuBar } from './ui/menuBar.js';
 import { mountFocusScreen } from './ui/screens/focus.js';
 import { mountStartScreen } from './ui/screens/start.js';
 import { mountSummaryScreen } from './ui/screens/summary.js';
+import { mountTutorialScreen } from './ui/screens/tutorial.js';
 import { mountOverlays } from './ui/overlays.js';
+import { mountVolumeOverlay } from './ui/volumeOverlay.js';
 import { createAudioEngine } from './audio/engine.js';
 import { attachSound } from './audio/soundController.js';
 
-const SCREENS = { focus: mountFocusScreen, start: mountStartScreen, summary: mountSummaryScreen };
+const SCREENS = {
+  tutorial: mountTutorialScreen,
+  start: mountStartScreen,
+  focus: mountFocusScreen,
+  summary: mountSummaryScreen,
+};
 
 /** Commands worth a line in the session log (the Summary narrative reads them). */
 const LOGGED = new Set(['togglePause', 'addFiveMinutes', 'switchToBreak', 'switchToFocus', 'skipBreak', 'parkThought']);
@@ -25,17 +35,33 @@ const ACTIVE_SAVE_MS = 5000;
 
 /**
  * Builds the app into the given document. Separate from main.js so tests
- * can mount it in jsdom with a fake clock and fake storage.
+ * can mount it in jsdom with a fake clock, fake storage and fake devices.
+ *
+ * options.devices: false disables camera/mic integration (tests).
  */
-export function createApp(doc = document, { now = () => Date.now(), storage, effects, audio } = {}) {
+export function createApp(doc = document, { now = () => Date.now(), storage, effects: fakeEffects, audio, devices: useDevices = true } = {}) {
   const win = doc.defaultView ?? window;
   const persist = createPersistence(storage);
-  const store = createStore(loadState(persist, now()));
-  const bus = createCommandBus(store, { now, effects: effects ?? browserEffects(doc) });
+  const prefs = persist.read(KEYS.prefs, null);
+  const store = createStore(loadState(persist, prefs, now()));
+
+  // Side effects commands may trigger. Filled in below once devices exist.
+  const effects = fakeEffects ?? browserEffects(doc);
+  const bus = createCommandBus(store, { now, effects });
   registerTimerCommands(bus);
   registerAppCommands(bus);
 
+  const signals = createSignals();
   const cleanups = [];
+
+  // ---------- inputs ----------
+  const gestures = createGestureController({ bus, store });
+  cleanups.push(gestures.onGesture((e) => signals.emit(e)));
+
+  const devices = useDevices ? createDevices({ store, win, gestures }) : null;
+  if (devices && !fakeEffects) {
+    effects.toggleCamera = () => devices.toggleCamera();
+  }
 
   // Log the route of session commands for the Summary ("paused 3 times by palm gesture").
   cleanups.push(bus.onDispatch((event, state) => {
@@ -53,7 +79,7 @@ export function createApp(doc = document, { now = () => Date.now(), storage, eff
     }));
   }));
 
-  // Theme attributes on <html>: tokens.css swaps the palette, focus.css the glow.
+  // ---------- theme ----------
   const html = doc.documentElement;
   const applyTheme = (s) => {
     html.dataset.screen = s.screen;
@@ -63,8 +89,14 @@ export function createApp(doc = document, { now = () => Date.now(), storage, eff
   applyTheme(store.getState());
   cleanups.push(store.subscribe(applyTheme));
 
-  cleanups.push(mountMenuBar(doc.getElementById('menu-root'), { store, bus }));
-  cleanups.push(mountOverlays(doc.getElementById('overlay-root'), { store, bus, now }));
+  // ---------- UI ----------
+  const ctx = { store, bus, now, signals, devices, gestures };
+  cleanups.push(mountMenuBar(doc.getElementById('menu-root'), ctx));
+  const overlayRoot = doc.getElementById('overlay-root');
+  cleanups.push(mountOverlays(overlayRoot, ctx));
+  const volumeRoot = doc.createElement('div');
+  overlayRoot.append(volumeRoot);
+  cleanups.push(mountVolumeOverlay(volumeRoot, ctx));
 
   // Screen router: one screen mounted at a time.
   const screenRoot = doc.getElementById('screen-root');
@@ -74,7 +106,7 @@ export function createApp(doc = document, { now = () => Date.now(), storage, eff
     if (screen === mounted) return;
     unmountScreen?.();
     mounted = screen;
-    unmountScreen = (SCREENS[screen] ?? mountStartScreen)(screenRoot, { store, bus, now });
+    unmountScreen = (SCREENS[screen] ?? mountStartScreen)(screenRoot, ctx);
   };
   route(store.getState().screen);
   cleanups.push(store.subscribe((s) => s.screen, route));
@@ -91,9 +123,10 @@ export function createApp(doc = document, { now = () => Date.now(), storage, eff
   cleanups.push(() => doc.removeEventListener('fullscreenchange', onFullscreen));
 
   // ---------- persistence ----------
-  cleanups.push(store.subscribe((s) => s.sound, () => persist.write(KEYS.prefs, prefsFrom(store.getState()))));
-  cleanups.push(store.subscribe((s) => s.view, () => persist.write(KEYS.prefs, prefsFrom(store.getState()))));
-  cleanups.push(store.subscribe((s) => s.draft, () => persist.write(KEYS.prefs, prefsFrom(store.getState()))));
+  const savePrefs = () => persist.write(KEYS.prefs, prefsFrom(store.getState()));
+  for (const sel of [(s) => s.sound, (s) => s.view, (s) => s.draft, (s) => s.setupDone, (s) => s.devices]) {
+    cleanups.push(store.subscribe(sel, savePrefs));
+  }
   cleanups.push(store.subscribe((s) => s.history, (history) => persist.write(KEYS.history, history)));
   cleanups.push(store.subscribe((s) => s.thoughts, (thoughts) => persist.write(KEYS.thoughts, thoughts)));
   const saveActive = () => persist.write(KEYS.active, activeFrom(store.getState(), now()));
@@ -107,23 +140,30 @@ export function createApp(doc = document, { now = () => Date.now(), storage, eff
   win.addEventListener('pagehide', saveActive);
   cleanups.push(() => win.removeEventListener('pagehide', saveActive));
 
+  // ---------- sound + clock ----------
   const engine = audio ?? createAudioEngine();
   cleanups.push(attachSound(store, engine, { now, target: win }));
+  const clock = startClock(store, { now });
+  cleanups.push(clock);
 
-  cleanups.push(startClock(store, { now }));
+  // Devices the user turned on last time restart without a prompt.
+  devices?.restore(prefs?.devices);
+  cleanups.push(() => devices?.disableCamera());
 
   return {
     engine,
     store,
     bus,
+    signals,
+    gestures,
+    devices,
     destroy: () => cleanups.forEach((fn) => fn && fn()),
   };
 }
 
 /** Initial state from storage. Returning users open on Start Session (report 4.1). */
-function loadState(persist, now) {
+function loadState(persist, prefs, now) {
   const base = initialState(now);
-  const prefs = persist.read(KEYS.prefs, null);
   const history = asArray(persist.read(KEYS.history, []));
   const thoughts = asArray(persist.read(KEYS.thoughts, []));
 
@@ -131,10 +171,12 @@ function loadState(persist, now) {
     ...base,
     history,
     thoughts,
+    setupDone: Boolean(prefs?.setupDone || history.length),
     sound: { ...base.sound, ...prefs?.sound },
     view: { ...base.view, ...prefs?.view },
     draft: prefs?.draft ? { ...base.draft, ...prefs.draft, options: { ...base.draft.options, ...prefs.draft.options } } : draftFrom(history),
   };
+  state.screen = 'start'; // Phase 8: first visit opens on Welcome
 
   // A session that was running when the page closed comes back on the Focus screen.
   const active = restoreActive(persist.read(KEYS.active, null), now);
