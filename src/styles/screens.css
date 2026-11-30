@@ -1189,3 +1189,13 @@
   color: var(--deep);
   font-weight: 700;
 }
+
+/* ---------- Welcome back (F9-Away.html) ---------- */
+.dialog__text strong {
+  font-weight: 700;
+  color: var(--ink);
+}
+.dialog__foot {
+  font-size: 13px;
+  color: var(--text-muted);
+}

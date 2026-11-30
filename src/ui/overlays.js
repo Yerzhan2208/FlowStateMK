@@ -15,6 +15,7 @@ import { MENUS, resolveMenu } from '../core/menuModel.js';
 import { sessionThoughts } from '../core/session.js';
 import { thoughtMeta } from '../core/display.js';
 import { SPRINT_LIMITS } from '../core/appCommands.js';
+import { awayMessage } from '../input/presence/presence.js';
 
 const TOAST_MS = 2500;
 
@@ -111,6 +112,8 @@ export function mountOverlays(root, { store, bus, now }) {
         return thoughtsList(state);
       case 'help':
         return help(ov.section, state);
+      case 'away':
+        return awayBox(ov);
       default:
         return { el: h('div') };
     }
@@ -137,6 +140,29 @@ export function mountOverlays(root, { store, bus, now }) {
     backdrop.addEventListener('pointerdown', close);
     trapFocus(card);
     return h('div', { class: 'overlay' }, backdrop, card);
+  }
+
+  /** Welcome back (fig 4.12): what happened, why, and the two choices. */
+  function awayBox(away) {
+    const resume = h('button', { type: 'button', class: 'btn-primary btn-primary--block' }, 'Resume · Space');
+    resume.addEventListener('click', () => {
+      send('closeOverlay');
+      if (bus.isEnabled('togglePause') && store.getState().timer.paused) send('togglePause');
+    });
+    const keep = h('button', { type: 'button', class: 'btn-outline btn-outline--block' }, 'Keep paused');
+    keep.addEventListener('click', close);
+    const card = dialog({
+      title: 'Welcome back',
+      subtitle: 'Your timer paused itself while you were away',
+      icon: icons.person(24),
+      label: 'You stepped away',
+      body: h('div', { class: 'dialog__text' }, ...awayParts(away)),
+      actions: [resume, keep],
+    });
+    card.querySelector('.dialog').setAttribute('role', 'alertdialog');
+    card.querySelector('.dialog').append(
+      h('div', { class: 'dialog__foot' }, 'Change the wait time or turn this off in View › Presence'));
+    return { el: card, focus: resume };
   }
 
   function confirmEnd(state) {
@@ -372,6 +398,14 @@ export function mountOverlays(root, { store, bus, now }) {
     clearTimeout(toastTimer);
     clearTimeout(capsuleTimer);
   };
+}
+
+/** The away sentence with the time in bold, as in fig 4.12. */
+function awayParts(away) {
+  const msg = awayMessage(away);
+  const i = msg.indexOf(away.left);
+  if (i < 0) return [msg];
+  return [msg.slice(0, i), h('strong', {}, away.left), msg.slice(i + away.left.length)];
 }
 
 function voicePrivacy(state) {

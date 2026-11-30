@@ -32,6 +32,13 @@ export function attachKeyboard(target, bus, store) {
       if (e.key === 'Escape') {
         e.preventDefault();
         bus.dispatch('closeOverlay', {}, { source: 'key' });
+      } else if (state.ui.overlay.type === 'away' && (e.key === ' ' || e.code === 'Space')) {
+        // "Resume · Space" in the Welcome back box (fig 4.12)
+        e.preventDefault();
+        spaceTaken = true;
+        if (e.repeat) return;
+        bus.dispatch('closeOverlay', {}, { source: 'key' });
+        if (bus.isEnabled('togglePause') && store.getState().timer.paused) bus.dispatch('togglePause', {}, { source: 'key' });
       }
       return;
     }

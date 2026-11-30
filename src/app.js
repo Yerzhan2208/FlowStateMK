@@ -11,6 +11,7 @@ import { attachKeyboard } from './input/keyboard.js';
 import { createGestureController } from './input/hand/gestureController.js';
 import { createDevices } from './input/devices.js';
 import { createVoiceController } from './input/voice/voiceController.js';
+import { createPresenceController } from './input/presence/presence.js';
 import { mountMenuBar } from './ui/menuBar.js';
 import { mountFocusScreen } from './ui/screens/focus.js';
 import { mountStartScreen } from './ui/screens/start.js';
@@ -67,8 +68,17 @@ export function createApp(doc = document, {
   cleanups.push(gestures.onGesture((e) => signals.emit(e)));
 
   const voice = createVoiceController({ store, bus, signals, win, speechFactory });
+  const presence = createPresenceController({ store, bus });
   const devices = useDevices
-    ? createDevices({ store, win, gestures, extensions: { enableMic: () => voice.enable() } })
+    ? createDevices({
+        store,
+        win,
+        gestures,
+        extensions: {
+          enableMic: () => voice.enable(),
+          startPresence: (deps) => presence.startDetection(deps),
+        },
+      })
     : null;
   if (!fakeEffects) {
     effects.toggleCamera = () => devices?.toggleCamera();
@@ -170,6 +180,7 @@ export function createApp(doc = document, {
     signals,
     gestures,
     voice,
+    presence,
     devices,
     destroy: () => cleanups.forEach((fn) => fn && fn()),
   };
