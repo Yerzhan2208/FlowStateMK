@@ -106,8 +106,9 @@ export function mountFocusScreen(root, { store, bus, now }) {
   );
   const breakNote = h('div', { class: 'break-note', role: 'status' },
     h('span', { class: 'break-note__icon' }, icons.bell()),
-    h('span', {}, 'A soft chime plays 30 s before focus resumes. Swipe left to return early.'),
+    h('span', { class: 'break-note__text' }),
   );
+  const breakNoteText = breakNote.querySelector('.break-note__text');
 
   const screen = h('div', { class: 'focus-screen' },
     h('div', { class: 'focus-screen__center' }, pill, ring, commands),
@@ -180,6 +181,10 @@ export function mountFocusScreen(root, { store, bus, now }) {
     // bottom area
     hintBar.hidden = isBreak || !state.view.hints;
     breakNote.hidden = !isBreak;
+    if (isBreak) {
+      const chime = state.session?.options?.chime !== false;
+      setText(breakNoteText, `${chime ? 'A soft chime plays 30 s before focus resumes. ' : ''}Swipe left to return early.`);
+    }
   }
 
   function renderThoughts(state, t) {

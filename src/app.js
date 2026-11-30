@@ -12,6 +12,8 @@ import { mountFocusScreen } from './ui/screens/focus.js';
 import { mountStartScreen } from './ui/screens/start.js';
 import { mountSummaryScreen } from './ui/screens/summary.js';
 import { mountOverlays } from './ui/overlays.js';
+import { createAudioEngine } from './audio/engine.js';
+import { attachSound } from './audio/soundController.js';
 
 const SCREENS = { focus: mountFocusScreen, start: mountStartScreen, summary: mountSummaryScreen };
 
@@ -25,7 +27,7 @@ const ACTIVE_SAVE_MS = 5000;
  * Builds the app into the given document. Separate from main.js so tests
  * can mount it in jsdom with a fake clock and fake storage.
  */
-export function createApp(doc = document, { now = () => Date.now(), storage, effects } = {}) {
+export function createApp(doc = document, { now = () => Date.now(), storage, effects, audio } = {}) {
   const win = doc.defaultView ?? window;
   const persist = createPersistence(storage);
   const store = createStore(loadState(persist, now()));
@@ -105,9 +107,13 @@ export function createApp(doc = document, { now = () => Date.now(), storage, eff
   win.addEventListener('pagehide', saveActive);
   cleanups.push(() => win.removeEventListener('pagehide', saveActive));
 
+  const engine = audio ?? createAudioEngine();
+  cleanups.push(attachSound(store, engine, { now, target: win }));
+
   cleanups.push(startClock(store, { now }));
 
   return {
+    engine,
     store,
     bus,
     destroy: () => cleanups.forEach((fn) => fn && fn()),
