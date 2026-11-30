@@ -157,6 +157,33 @@ export function registerAppCommands(bus) {
     },
   });
 
+  // Undo / Edit in the voice capsule (report 4.11: permit easy reversal of actions).
+  bus.register({
+    name: 'undoThought',
+    label: 'Undo',
+    run: (s, { id }, ctx) => ({
+      thoughts: s.thoughts.filter((t) => t.id !== id),
+      ui: { ...s.ui, capsule: null, toast: { text: 'Thought removed', at: ctx.now() } },
+    }),
+  });
+  bus.register({
+    name: 'editThought',
+    label: 'Edit',
+    run: (s, { id, text }) => {
+      const thought = s.thoughts.find((t) => t.id === id);
+      if (!thought) return null;
+      if (text == null) return { ui: { ...s.ui, capsule: null, overlay: { type: 'thoughtField', editId: id, text: thought.text }, menu: null } };
+      const clean = String(text).trim();
+      if (!clean) return overlay(s, null);
+      return { thoughts: s.thoughts.map((t) => (t.id === id ? { ...t, text: clean } : t)), ...overlay(s, null) };
+    },
+  });
+  bus.register({
+    name: 'dismissCapsule',
+    label: 'Dismiss',
+    run: (s) => ({ ui: { ...s.ui, capsule: null } }),
+  });
+
   bus.register({
     name: 'showThoughts',
     label: 'Show all',

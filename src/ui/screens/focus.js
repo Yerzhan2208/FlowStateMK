@@ -17,6 +17,7 @@ import {
 import { sessionThoughts } from '../../core/session.js';
 
 const PANEL_THOUGHTS = 4; // the rest are behind All (L)
+const NEW_THOUGHT_MS = 30_000;
 
 const R = 164;
 const CIRC = 2 * Math.PI * R;
@@ -184,7 +185,11 @@ export function mountFocusScreen(root, { store, bus, now }) {
 
     // thoughts (newest first)
     const minute = Math.floor(t / 60_000); // "2 min ago" needs a refresh each minute
-    if (last.thoughts !== state.thoughts || last.sprint !== timer.sprintIndex || last.minute !== minute) {
+    const fresh = Math.floor(t / NEW_THOUGHT_MS);
+    if (last.thoughts !== state.thoughts || last.sprint !== timer.sprintIndex || last.minute !== minute
+      || last.capsule !== state.ui.capsule || last.fresh !== fresh) {
+      last.capsule = state.ui.capsule;
+      last.fresh = fresh;
       renderThoughts(state, t);
       last.thoughts = state.thoughts;
       last.sprint = timer.sprintIndex;
@@ -207,11 +212,14 @@ export function mountFocusScreen(root, { store, bus, now }) {
       thoughtList,
       list.length === 0
         ? h('div', { class: 'thoughts__empty' }, 'Press T or say “Sudden thought…” to park one here.')
-        : list.slice(0, PANEL_THOUGHTS).map((th) => {
-            const old = th.sprintIndex && th.sprintIndex !== state.timer.sprintIndex;
-            return h('div', { class: `thought${old ? ' thought--old' : ''}` },
+        : list.slice(0, PANEL_THOUGHTS).map((th, i) => {
+            // The newest thought, parked in the last 30 s, is outlined (fig 4.10).
+            const isNew = i === 0 && (state.ui.capsule?.thoughtId === th.id || t - th.createdAt < NEW_THOUGHT_MS);
+            const old = !isNew && th.sprintIndex && th.sprintIndex !== state.timer.sprintIndex;
+            return h('div', { class: `thought${old ? ' thought--old' : ''}${isNew ? ' thought--new' : ''}` },
               th.text,
-              h('div', { class: 'thought__meta' }, thoughtMeta(th, t, state.timer.sprintIndex)),
+              h('div', { class: `thought__meta${isNew ? ' thought__meta--new' : ''}` },
+                isNew ? 'New · just parked' : thoughtMeta(th, t, state.timer.sprintIndex)),
             );
           }),
     );

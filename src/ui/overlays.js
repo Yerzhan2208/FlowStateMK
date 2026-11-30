@@ -9,7 +9,7 @@
  * as does a click on the backdrop. Focus moves into the dialog and back
  * to where it was when it closes.
  */
-import { h, setChildren } from './dom.js';
+import { h, setChildren, setText } from './dom.js';
 import { icons } from './icons.js';
 import { MENUS, resolveMenu } from '../core/menuModel.js';
 import { sessionThoughts } from '../core/session.js';
@@ -25,7 +25,50 @@ export function mountOverlays(root, { store, bus, now }) {
 
   const layer = h('div', { class: 'overlay-layer' });
   const toastEl = h('div', { class: 'toast', role: 'status', 'aria-live': 'polite', hidden: true });
-  root.replaceChildren(layer, toastEl);
+
+  // Voice transcript capsule (fig 4.10): live while speaking, then Undo / Edit for 4 s.
+  const capEyebrow = h('div', { class: 'capsule__eyebrow' });
+  const capText = h('div', { class: 'capsule__text' });
+  const capUndo = h('button', { type: 'button', class: 'capsule__btn' }, 'Undo');
+  const capEdit = h('button', { type: 'button', class: 'capsule__btn' }, 'Edit');
+  const capsuleEl = h('div', { class: 'overlay overlay--capsule', hidden: true },
+    h('div', { class: 'capsule', role: 'status', 'aria-live': 'polite' },
+      h('div', { class: 'capsule__badge' }, icons.mic(20, 1.8)),
+      h('div', { class: 'capsule__body' }, capEyebrow, capText),
+      capUndo,
+      capEdit,
+    ),
+  );
+  capUndo.addEventListener('click', () => {
+    const id = store.getState().ui.capsule?.thoughtId;
+    if (id) send('undoThought', { id });
+  });
+  capEdit.addEventListener('click', () => {
+    const id = store.getState().ui.capsule?.thoughtId;
+    if (id) send('editThought', { id });
+  });
+  root.replaceChildren(layer, capsuleEl, toastEl);
+  let capsuleTimer = null;
+  let shownCapsule = null;
+  function renderCapsule(cap) {
+    if (cap === shownCapsule) return;
+    shownCapsule = cap;
+    clearTimeout(capsuleTimer);
+    if (!cap) {
+      capsuleEl.hidden = true;
+      return;
+    }
+    capsuleEl.hidden = false;
+    const live = Boolean(cap.live);
+    setText(capEyebrow, live ? 'Listening · timer still running' : 'Saved to thoughts · timer still running');
+    setChildren(capText, '“Sudden thought: ', h('strong', {}, cap.text || '…'), '”');
+    capUndo.hidden = live;
+    capEdit.hidden = live;
+    if (!live) {
+      const wait = Math.max(0, (cap.until ?? 0) - Date.now());
+      capsuleTimer = setTimeout(() => send('dismissCapsule'), wait || 4000);
+    }
+  }
 
   let current = null; // key of the overlay on screen
   let returnFocus = null;
@@ -52,6 +95,7 @@ export function mountOverlays(root, { store, bus, now }) {
     }
 
     renderToast(state.ui.toast);
+    renderCapsule(state.ui.overlay ? null : state.ui.capsule ?? null);
   }
 
   // ---------- builders ----------
@@ -62,7 +106,7 @@ export function mountOverlays(root, { store, bus, now }) {
       case 'customLength':
         return customLength(state);
       case 'thoughtField':
-        return thoughtField();
+        return thoughtField(ov);
       case 'thoughtsList':
         return thoughtsList(state);
       case 'help':
@@ -163,7 +207,8 @@ export function mountOverlays(root, { store, bus, now }) {
     return { el: dialog({ title: 'Custom sprint length', body: form }), focus: input };
   }
 
-  function thoughtField() {
+  function thoughtField(ov = {}) {
+    const editing = Boolean(ov.editId);
     const input = h('input', {
       class: 'capsule__input',
       type: 'text',
@@ -172,13 +217,17 @@ export function mountOverlays(root, { store, bus, now }) {
       maxlength: '200',
       autocomplete: 'off',
     });
-    const park = h('button', { type: 'submit', class: 'capsule__btn capsule__btn--solid' }, 'Park');
+    if (editing) {
+      input.value = ov.text ?? '';
+      queueMicrotask(() => input.select());
+    }
+    const park = h('button', { type: 'submit', class: 'capsule__btn capsule__btn--solid' }, editing ? 'Save' : 'Park');
     const cancel = h('button', { type: 'button', class: 'capsule__btn' }, 'Cancel');
     cancel.addEventListener('click', close);
     const form = h('form', { class: 'capsule capsule--field', role: 'dialog', 'aria-label': 'Park a thought' },
       h('div', { class: 'capsule__badge' }, icons.bulb(20, 1.8)),
       h('div', { class: 'capsule__body' },
-        h('div', { class: 'capsule__eyebrow' }, 'Park a thought · timer still running'),
+        h('div', { class: 'capsule__eyebrow' }, editing ? 'Edit thought · timer still running' : 'Park a thought · timer still running'),
         input,
       ),
       park,
@@ -190,7 +239,8 @@ export function mountOverlays(root, { store, bus, now }) {
         input.focus();
         return;
       }
-      send('parkThought', { text: input.value });
+      if (editing) send('editThought', { id: ov.editId, text: input.value });
+      else send('parkThought', { text: input.value });
     });
     return { el: h('div', { class: 'overlay overlay--capsule' }, form), focus: input };
   }
@@ -263,6 +313,7 @@ export function mountOverlays(root, { store, bus, now }) {
             h('li', {}, h('strong', {}, '“Add five minutes”'), ' extends the current sprint or break.'),
             h('li', {}, h('strong', {}, '“Start 25-minute sprint” / “Start 50-minute sprint”'), ' starts a new session from Start Session.'),
           ),
+          h('p', { class: 'dialog__text' }, voicePrivacy(state)),
         ),
       },
       camera: {
@@ -319,7 +370,17 @@ export function mountOverlays(root, { store, bus, now }) {
   return () => {
     unsubscribe();
     clearTimeout(toastTimer);
+    clearTimeout(capsuleTimer);
   };
+}
+
+function voicePrivacy(state) {
+  const mic = state.devices.mic;
+  if (mic === 'unsupported') return 'This browser has no speech recognition. Use desktop Chrome for voice.';
+  if (mic !== 'on') return 'The microphone is off. Turn it on with the Mic chip in the menu bar.';
+  return state.devices.micLocal
+    ? 'Speech is recognised on this device. Audio does not leave your computer.'
+    : 'This browser recognises speech with its online service, so audio is sent to it while the mic is on. Turn the mic off with the Mic chip at any time.';
 }
 
 function gesture(icon, how, what) {

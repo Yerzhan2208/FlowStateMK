@@ -1171,3 +1171,21 @@
   font-size: 14px;
   text-decoration: none;
 }
+
+/* ---------- Voice: transcript capsule + new thought (F5-Thought.html) ---------- */
+.capsule__text {
+  font-size: 17px;
+  margin-top: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.thought--new {
+  background: var(--white);
+  border: 1.5px solid var(--sage);
+  box-shadow: 0 8px 24px rgba(79, 127, 105, 0.18);
+}
+.thought__meta--new {
+  color: var(--deep);
+  font-weight: 700;
+}

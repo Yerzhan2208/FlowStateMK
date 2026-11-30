@@ -10,6 +10,7 @@ import { isRunning } from './core/timer.js';
 import { attachKeyboard } from './input/keyboard.js';
 import { createGestureController } from './input/hand/gestureController.js';
 import { createDevices } from './input/devices.js';
+import { createVoiceController } from './input/voice/voiceController.js';
 import { mountMenuBar } from './ui/menuBar.js';
 import { mountFocusScreen } from './ui/screens/focus.js';
 import { mountStartScreen } from './ui/screens/start.js';
@@ -39,7 +40,14 @@ const ACTIVE_SAVE_MS = 5000;
  *
  * options.devices: false disables camera/mic integration (tests).
  */
-export function createApp(doc = document, { now = () => Date.now(), storage, effects: fakeEffects, audio, devices: useDevices = true } = {}) {
+export function createApp(doc = document, {
+  now = () => Date.now(),
+  storage,
+  effects: fakeEffects,
+  audio,
+  devices: useDevices = true,
+  speechFactory, // tests pass a fake recogniser
+} = {}) {
   const win = doc.defaultView ?? window;
   const persist = createPersistence(storage);
   const prefs = persist.read(KEYS.prefs, null);
@@ -58,9 +66,13 @@ export function createApp(doc = document, { now = () => Date.now(), storage, eff
   const gestures = createGestureController({ bus, store });
   cleanups.push(gestures.onGesture((e) => signals.emit(e)));
 
-  const devices = useDevices ? createDevices({ store, win, gestures }) : null;
-  if (devices && !fakeEffects) {
-    effects.toggleCamera = () => devices.toggleCamera();
+  const voice = createVoiceController({ store, bus, signals, win, speechFactory });
+  const devices = useDevices
+    ? createDevices({ store, win, gestures, extensions: { enableMic: () => voice.enable() } })
+    : null;
+  if (!fakeEffects) {
+    effects.toggleCamera = () => devices?.toggleCamera();
+    effects.toggleMic = () => voice.toggle();
   }
 
   // Log the route of session commands for the Summary ("paused 3 times by palm gesture").
@@ -149,6 +161,7 @@ export function createApp(doc = document, { now = () => Date.now(), storage, eff
   // Devices the user turned on last time restart without a prompt.
   devices?.restore(prefs?.devices);
   cleanups.push(() => devices?.disableCamera());
+  cleanups.push(() => voice.disable());
 
   return {
     engine,
@@ -156,6 +169,7 @@ export function createApp(doc = document, { now = () => Date.now(), storage, eff
     bus,
     signals,
     gestures,
+    voice,
     devices,
     destroy: () => cleanups.forEach((fn) => fn && fn()),
   };
