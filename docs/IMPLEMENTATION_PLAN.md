@@ -1,0 +1,249 @@
+# FlowStateMK – Implementation plan
+
+Companion to `BUILD_PLAN.md`. That file says *what* each phase delivers; this one says *how*: module layout, state shape, the command registry, test targets, risks found while reading the docs, and open questions that need a group decision before the phase that depends on them.
+
+Sources: `CLAUDE.md`, report section 4, `docs/screens/fig-4.*`, `docs/reference-html/*`.
+
+---
+
+## 1. Repo state (2026-11-30)
+
+- Git repo initialised on `master`, **no commits**. Only `CLAUDE.md` and `docs/` exist. No `package.json` yet.
+- `docs/reference-html/*.html` are fixed 1280 × 800 frames with inline styles. They reference a missing `./support.js` (design-tool runtime) – ignore it.
+- Node v24 is installed, so Vite 6/7 and Vitest 3 are fine.
+
+First step before Phase 0: add a `.gitignore` (`node_modules/`, `dist/`, `.env*`, `.claude/settings.local.json`) and commit the docs as the baseline.
+
+---
+
+## 2. Architecture
+
+### 2.1 Folder layout
+
+```
+index.html                 app shell (menu bar + screen root + overlay root)
+debug.html                 Phase 4 gesture tuning page (not linked from the app)
+src/
+  main.js                  boot: store, bus, keyboard, screens, restore from storage
+  config.js                every tunable number (thresholds, timings, cooldowns)
+  styles/tokens.css        design tokens from CLAUDE.md as CSS variables
+  styles/base.css          Manrope, resets, .theme-break overrides
+  core/
+    commands.js            command bus + registry (name, label, key, enabled(state), run)
+    store.js               tiny observable store: getState / setState / subscribe(selector)
+    timer.js        (pure) timer state machine, time-stamp based
+    session.js      (pure) session plan: sprints, breaks, "ends about", summary stats
+    eventlog.js     (pure) append-only session log {t, type, cmd, source}
+    persistence.js         localStorage load/save, versioned keys
+  input/
+    keymap.js       (pure) key event → command name (+ guards for text fields)
+    keyboard.js            listens on window, dispatches through the bus
+    pointer.js             helpers for buttons/menu items → bus
+    camera.js              one shared getUserMedia stream + p5 instance (createCapture)
+    hand/handpose.js       ml5.handPose wrapper, emits landmark frames
+    hand/openPalm.js (pure) classifier: 5 fingers extended + still for 1.0 s
+    hand/swipe.js    (pure) classifier: wrist x-velocity within ~300 ms, cooldown
+    hand/wristVolume.js (pure) raise-to-side start, cm estimate, fist lock
+    hand/gogo.js     (pure) V(R) mapping from report 4.10
+    voice/speech.js        webkitSpeechRecognition, continuous, restart on end
+    voice/parser.js  (pure) transcript → {cmd, args} | null
+    presence.js            ml5.faceMesh at 1 Hz + absence timer
+  audio/
+    engine.js              AudioContext, master gain, crossfade between sounds
+    noise.js               brown / pink / rainfall generators (AudioWorklet or buffer)
+    binaural.js            two detuned oscillators, hard-panned
+    chime.js               soft synthesized chime
+  ui/
+    menuBar.js             5 titles, keyboard navigation, submenus
+    screens/welcome.js  tutorial.js  start.js  focus.js  summary.js
+    components/ring.js (SVG)  chips.js  soundPanel.js  thoughtsPanel.js
+                hintBar.js  buttons.js  glow.js
+    overlays/volume.js  capsule.js  away.js  thoughtField.js  dialog.js
+    compact/pip.js  compactCard.js
+tests/
+  timer.test.js session.test.js keymap.test.js commands.test.js
+  gogo.test.js openPalm.test.js swipe.test.js wristVolume.test.js parser.test.js
+  fixtures/landmarks/*.json   recorded from debug.html
+```
+
+`(pure)` = no DOM, no browser APIs; takes data in, returns data out; unit-tested in Vitest's `node` environment. Everything else is thin glue.
+
+### 2.2 Command bus
+
+```js
+register({ name: 'togglePause', label: 'Pause / Resume', key: 'Space',
+           enabled: s => s.timer.phase === 'focus' || s.timer.phase === 'break',
+           run: (state, args) => newState })
+dispatch(name, args = {}, meta = { source: 'key' | 'pointer' | 'menu' | 'gesture' | 'voice' | 'auto' })
+```
+
+- **One registry drives everything**: the menu reads `label`, `key` and `enabled()` from it, so greyed-out items and blocked shortcuts can never disagree (e.g. Skip break).
+- The UI never reads `meta.source`. Only `eventlog.js` stores it, because the Summary needs it ("extended by 5 minutes **by voice**", "Paused 3 times **by palm gesture**") and thought cards show "· voice". This keeps Golden Rule 1 while still meeting fig 4.14.
+- `dispatch` returns synchronously and the store notifies subscribers on the same tick, so feedback is well under the 100 ms target.
+
+### 2.3 State shape
+
+```js
+{
+  screen: 'welcome' | 'tutorial' | 'start' | 'focus' | 'summary',
+  setupDone: bool,
+  session: { id, task, sprintMin, sprints, breakMin: 5, sound, options: { presence, chime }, startedAt },
+  timer:   { phase: 'idle'|'focus'|'break'|'finished', paused, sprintIndex,
+             durationMs, endsAt /* epoch ms while running */, remainingMs /* while paused */ },
+  sound:   { id: 'brown'|'rain'|'pink'|'binaural', volume: 0–100, muted },
+  thoughts:[ { id, text, createdAt, sprintIndex, source, done } ],
+  view:    { compact, hints, glow, presence: 60 | 120 | 'off', fullscreen },
+  status:  { hand: 'off'|'idle'|'found'|'tracking', mic: 'off'|'listening', face: 'off'|'present'|'absent' },
+  ui:      { menu: { open, path }, overlay: null | 'volume'|'capsule'|'away'|'thoughtField'|'thoughtsList'|'dialog', ... },
+  log:     [ ... ]  // current session's event log
+}
+```
+
+**Timer is time-stamp based** (`endsAt - now`), not a decrementing counter. Background tabs throttle `setInterval` hard, and compact mode depends on the main tab being hidden, so the displayed time must be recomputed from the clock on every tick.
+
+### 2.4 Timer state machine (pure)
+
+```
+idle ──start──▶ focus(1) ──expire──▶ break(1) ──expire──▶ focus(2) … focus(N) ──expire──▶ finished
+                 │  ▲                  │
+                 B │ F / S             │
+                 ▼  │                  │
+                break ◀────────────────┘
+paused = substate flag on focus/break (Space)
+endSession (Ctrl+E) from any running state ──▶ finished (current block marked "ended early")
+```
+
+- No break after the last sprint: fig 4.6 shows 4 × 25 + 3 × 5 = 1 h 55 min.
+- `addFiveMinutes` extends the current block (focus or break).
+- Every transition appends to the event log so the Summary timeline (Focus / Break / Ended early) can be rebuilt from it.
+
+### 2.5 Persistence (localStorage)
+
+| Key | Content |
+| --- | --- |
+| `fsmk.v1.prefs` | setupDone, sound, volume, view toggles, presence setting |
+| `fsmk.v1.sessions` | last ~20 finished sessions: settings + stats + timeline (for Recent sessions and Summary) |
+| `fsmk.v1.thoughts` | all thoughts with `done` flag |
+| `fsmk.v1.active` | the running session, so a page reload restores it paused |
+
+All reads in try/catch with defaults; schema version in the key.
+
+---
+
+## 3. Phase-by-phase tasks
+
+Each phase: build → `npm run dev` and compare with `docs/screens` → `npm test` → commit `Phase N: …`.
+
+### Phase 0 – Scaffold
+1. `npm create vite@latest` (vanilla JS), add `p5`, `ml5`, `vitest`, `jsdom`.
+2. **Load ml5 lazily** (`await import('ml5')` only after camera permission) so the keyboard-only path never downloads TensorFlow. If the npm build fails under Vite, fall back to a pinned CDN `<script>` loaded on demand. Verify this in Phase 0, not Phase 4.
+3. Manrope from Google Fonts (300–700), `tokens.css`, `base.css`.
+4. `commands.js`, `store.js` (empty), `config.js` with placeholders.
+5. One smoke test so `npm test` passes.
+6. **Spikes (time-boxed, ~30 min each, results noted in this file):**
+   - Document Picture-in-Picture: open a PiP window, run a `requestAnimationFrame` loop + video there while the main tab is hidden.
+   - Browser shortcuts: can the page take Ctrl+N, Ctrl+E, Ctrl+C, a lone Alt, F11 in Chrome on Windows? (see Risks R1–R3)
+
+**Phase 0 findings (2026-11-30):**
+- p5 is pinned to **1.11.13**, not 2.x. ml5 v1 is built against p5 1.x.
+- ml5 1.4.0 has a `postinstall: patch-package` script but doesn't declare `patch-package` as a dependency, so `npm install` fails. Fix: `patch-package` is a devDependency of ours, so the hook runs and finds no patches.
+- `import('ml5')` bundles fine with Vite 8 (rolldown) as a separate ~5 MB lazy chunk, so R8 is mostly resolved. Still to check in a browser: that the default export exposes `handPose`/`faceMesh`.
+- `npm audit` reports high-severity issues in ml5's transitive deps (vega, d3-color, node-fetch) and in `tmp` (via patch-package). None of them run in our browser bundle. Don't run `audit fix --force`: it downgrades packages.
+- **Not done yet:** the PiP and browser-shortcut spikes. They need a real Chrome session.
+
+### Phase 1 – Timer core + Focus Session (keyboard only)
+- `timer.js` + tests: start, tick, expire → next block, pause/resume keeps remaining time, +5 min, B/F/S, end, last sprint → finished.
+- `keymap.js` + tests: Space, `+` (also `=` and NumpadAdd, since `+` needs Shift on most layouts), B, F, S; ignored while typing in an input.
+- Focus screen from `Main.html`: menu bar shell (titles only), label pill, 360 px SVG ring, 300-weight numerals, "left of 25:00 · task", buttons (76 px Pause, 56 px +5 min / Break) with key captions, sound panel, thoughts panel, hint bar, status chips (all "off" for now).
+- Break theme from `F6-Break.html`: `.theme-break` swaps tokens to amber/sand, cup icon, "Break · after sprint 2 of 4", button text "Focus now · Key: F", chime note.
+- Temporary: start a default 4 × 25 session on load until Phase 2 adds Start Session.
+
+### Phase 2 – Menus, Start Session, Summary, persistence
+- Menu bar from fig 4.2 / fig 4.8 / `F3b-Menu.html`, generated from the command registry. Alt opens, ←/→ between titles, ↑/↓ within, → / Enter opens a submenu, Esc and outside click close, timer keeps running. Radio dots (sound, sprint length, presence), check marks (hints, glow).
+- Commands added: skipBreak, setSprintLength, startNewSession…, endSession…, selectSound (state only, no audio yet), volume up/down/mute (state only), parkThought (T opens text field), showThoughts (L), copyAll, clearDone, toggleCompact (stub), toggleHints, toggleGlow, fullscreen (F11 via Fullscreen API), presence submenu (state only), Help items.
+- Start Session (`F3-Start.html`): recent list with Start (repeats that setup), form (task, 25/50 radios, sprints spin box, soundscape dropdown, two checkboxes), live "Ends about … · total …".
+- Summary (`F8-Summary.html`): stats, timeline from the event log, narrative line from logged sources, thought checklist, Copy all (Clipboard API), "Done for now" / "Start another session".
+- Routing: setupDone ? Start Session : Welcome (Welcome itself is Phase 8; until then go straight to Start).
+
+### Phase 3 – Sound
+- One `AudioContext` created on first user gesture (autoplay policy). Brown/pink via AudioWorklet (or looped 10 s buffers), rainfall = filtered noise + random drop transients, binaural = 200 Hz / 210 Hz hard-panned.
+- Crossfade ~500 ms on switch; volume via master `GainNode` with `setTargetAtTime` (no clicks).
+- Break auto-switches to rainfall and restores the focus sound after. Chime 30 s before a break ends and at the end of each sprint (respect the "Soft chime" option).
+
+### Phase 4 – Hand gestures
+- `camera.js`: one stream shared by handPose (Phase 4) and faceMesh (Phase 6). p5 instance mode, mirrored.
+- `debug.html`: draws landmarks, prints classifier output, has a **Record** button that dumps N frames to JSON → `tests/fixtures/landmarks/`. Record: open palm held, palm moving, swipe L, swipe R, typing on keyboard, fist, raise-to-side.
+- Classifiers as pure functions over a frame history, all thresholds from `config.js`. Unit tests replay fixtures and assert: palm fires once after ≥1.0 s; typing fixture fires nothing; swipe direction is correct after mirroring.
+- False-trigger guards: minimum hand size (hand near camera, not on the desk), cooldowns, hand must be in the upper part of the frame, no gesture while the volume overlay is active.
+- UI: Hand chip states, hold ring around the Pause button filling over 1 s, volume overlay (`F4-Volume.html`) with Go-Go mapping + fist lock + fade, Gesture Tutorial (`F2-Tutorial.html`) ticking each gesture.
+- `gogo.test.js`: V(0)=0, V(10)=20, V(20)=100, clamped, monotonic.
+
+### Phase 5 – Voice
+- `parser.js` + tests: "sudden thought: X" (also without colon, case-insensitive, punctuation from the recogniser), "add five/5 minutes", "start 25/50(-)minute sprint", plus number words.
+- `speech.js`: continuous + interimResults, restart on `end`/`error` with backoff, Mic chip.
+- Capsule (`F5-Thought.html`): live transcript, "Saved to thoughts · timer still running", Undo / Edit (44 px), hides after 4 s; new card outlined "New · just parked".
+
+### Phase 6 – Presence
+- faceMesh on the shared stream, `setInterval(1000)` single-shot detect, **never** while handPose is mid-inference (simple mutex).
+- Absence counter from config/view setting; auto-pause via `dispatch('togglePause', {}, {source: 'auto'})`; Present chip "No face"; on return show Away dialog (`F9-Away.html`) with the exact sentence, "Resume · Space" / "Keep paused".
+- Respect the "Pause when I step away" session option and View › Presence.
+
+### Phase 7 – Compact mode
+- `documentPictureInPicture.requestWindow({ width, height })`, copy styles into it, render `compactCard.js` (mini ring, time, sprint, 52 px Pause, Hand/Mic/sound chips, "Parked · …" confirmation).
+- Move the detection loop into the PiP window if the spike shows the main tab's loop stops (expected: `requestAnimationFrame` does not run in hidden tabs).
+- Fallback where the API is missing: in-window compact card fixed to the top-right corner.
+
+### Phase 8 – Setup flow + polish
+- Welcome (`F1-Welcome.html`): 3-step progress, separate Camera / Mic requests with reasons, "Skip, I'll use keyboard and touch".
+- Denied permission → chip "off", app fully usable; Help › Camera tips explains how to re-enable.
+- Go through the Eight Golden Rules table in the report, list gaps, fix them. Check a11y: focus-visible rings, ARIA roles on the menu (`menubar`/`menu`/`menuitemradio`), `aria-live` for the timer label and capsule.
+
+---
+
+## 4. Ways to split the work (5 members)
+
+After Phase 1 lands (bus, store, timer, focus screen), the input modules only touch the bus, so they can be built in parallel on separate branches:
+
+| Track | Phases | Depends on |
+| --- | --- | --- |
+| A – Core & screens | 0, 1, 2 | – |
+| B – Audio | 3 | Phase 1 store |
+| C – Gestures + tutorial + volume overlay | 4 | Phase 1 bus; camera spike |
+| D – Voice + presence | 5, 6 | Phase 1 bus; shared camera from C for 6 |
+| E – Compact + setup + polish | 7 (spike early), 8 | Phases 1–2 |
+
+Pure modules (`gogo`, `parser`, classifiers) can start on day one with only tests.
+
+---
+
+## 5. Risks found while reading the docs
+
+| # | Risk | Plan |
+| --- | --- | --- |
+| R1 | **Ctrl+N is reserved by Chrome** (opens a new window; pages cannot `preventDefault` it outside fullscreen with Keyboard Lock). The spec maps Start new… to Ctrl+N. | Keep the menu item and label; confirm in the Phase 0 spike. Needs a group decision (Q1). |
+| R2 | **Ctrl+C = Copy all** clashes with normal copy. | Only fire when no text is selected and focus is not in an input. |
+| R3 | A lone **Alt** on Windows Chrome may focus the browser menu. | Open our menu on Alt *keyup* when no other key was pressed, and `preventDefault`; verify in spike. |
+| R4 | **`webkitSpeechRecognition` in Chrome sends audio to Google's servers** by default, which conflicts with "nothing leaves the device". | Check whether on-device recognition is available in the target Chrome version and use it if so; otherwise the welcome/mic copy should not claim audio stays local (Q2). |
+| R5 | Background tabs stop `requestAnimationFrame` and throttle timers; ml5's `detectStart` uses rAF. | Time-stamp timer (2.3); move detection into the PiP window (Phase 7). Audio playback reduces timer throttling but not rAF. |
+| R6 | False gesture triggers while typing (done criterion: 5 min typing, zero triggers). | Size/region gates, cooldowns, typing fixture in tests. |
+| R7 | Running handPose + faceMesh together is slow. | One stream, faceMesh at 1 Hz, mutex between them, models loaded once. |
+| R8 | ml5 v1 + Vite bundling. | Verify in Phase 0; CDN fallback. |
+| R9 | Screens are drawn at 1280 × 800; Fitts sizes are fixed px. | Centre a max-width layout; never scale the 76/56/44/52 px targets. |
+
+---
+
+## 6. Open questions (report is ambiguous – decide before the phase)
+
+Each has a proposed default that adds no new feature.
+
+| # | Phase | Question | Proposed default |
+| --- | --- | --- | --- |
+| Q1 | 2 | Ctrl+N can't be captured in Chrome. Keep it anyway, or change the shortcut? | Keep "Ctrl+N" in the menu as designed, note the limitation in the report; menu route always works. |
+| Q2 | 5 | Speech privacy (R4). | Use on-device recognition if available; otherwise adjust mic copy. |
+| Q3 | 1 | Pressing B mid-sprint: does that sprint count as done? F vs S during break – same effect? | B ends the current sprint as "Ended early" (matches the Summary legend) and starts its break; F and S both start the next sprint now, S logged as "skipped". |
+| Q4 | 4 | Swipe: either direction (CLAUDE.md) or "Swipe left to return early" (fig 4.11)? | Either direction toggles; keep the fig 4.11 copy or change it to "Swipe to return early". |
+| Q5 | 1 | Screen glow "time left at a glance" – what exactly changes? | Glow uses the phase colour and grows stronger in the last 2 minutes; G toggles it. |
+| Q6 | 2 | No screen for: T text field, "Show all" (L), Custom… sprint length, End session… confirm. | T reuses the capsule layout with an input; L expands the thoughts panel into an overlay list; Custom… and End session… use one small dialog component (number field 5–90 min / "End session now?"). |
+| Q7 | 2 | Help items (Gesture guide ?, Voice commands, Camera tips) aren't drawn. | Gesture guide = menu map + gesture list (report 4.3 says so); Voice commands = the three phrases; Camera tips = the tips from the tutorial screen. |
+| Q8 | 5 | "Start 50-minute sprint" during a running session? | Works on Start Session only; ignored elsewhere. |
+| Q9 | 4 | "Hand raised to the side" for volume – exact trigger? | Wrist in the outer 25 % of the frame and above shoulder height for 300 ms; tuned in `config.js`. |

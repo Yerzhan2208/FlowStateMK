@@ -1,0 +1,75 @@
+/*
+ * Design tokens. Raw palette from CLAUDE.md, plus the extra shades used in
+ * docs/reference-html. Components use the semantic tokens (--surface,
+ * --accent, ...) so that break mode only has to swap those.
+ */
+:root {
+  /* Focus palette (sage) */
+  --bg: #F2F4F1;
+  --ink: #1E2925;
+  --muted: #5B6862;
+  --line: #DCE2DE;
+  --sage: #4F7F69;
+  --tint: #E3ECE6;
+  --deep: #2E5242;
+  --sage-soft: #A9C7B7;
+  --sage-link: #3F6B57;
+  --line-strong: #C9D3CD;
+  --surface-alt: #EDF0EE;
+  --white: #FFFFFF;
+
+  /* Break palette (amber) */
+  --amber: #C48A42;
+  --sand: #F6F2EC;
+  --amber-line: #E2C49C;
+  --amber-ink: #2A241E;
+  --amber-muted: #6B6157;
+  --amber-border: #E2D5C3;
+  --amber-tint: #F1E3CF;
+  --amber-deep: #6E4614;
+  --amber-link: #8A5A1E;
+
+  /* Semantic tokens: focus mode */
+  --surface: var(--bg);
+  --text: var(--ink);
+  --text-muted: var(--muted);
+  --border: var(--line);
+  --accent: var(--sage);
+  --accent-tint: var(--tint);
+  --accent-deep: var(--deep);
+  --accent-soft: var(--sage-soft);
+  --link: var(--sage-link);
+  --glow-rgb: 79, 127, 105;
+
+  /* Type */
+  --font: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --weight-numerals: 300;
+
+  /* Radii and shadows (from reference HTML) */
+  --radius-card: 14px;
+  --radius-panel: 18px;
+  --radius-pill: 999px;
+  --shadow-raised: 0 8px 20px rgba(30, 41, 37, 0.18);
+
+  /* Fixed sizes: Fitts' law results (report 4.4). Do not change. */
+  --menu-bar-h: 44px;
+  --pause-size: 76px;
+  --secondary-h: 56px;
+  --compact-pause-size: 52px;
+  --capsule-btn-h: 44px;
+  --ring-size: 360px;
+}
+
+/* Break mode: warm palette. Label, icon and button text also change (never colour alone). */
+[data-phase='break'] {
+  --surface: var(--sand);
+  --text: var(--amber-ink);
+  --text-muted: var(--amber-muted);
+  --border: var(--amber-border);
+  --accent: var(--amber);
+  --accent-tint: var(--amber-tint);
+  --accent-deep: var(--amber-deep);
+  --accent-soft: var(--amber-line);
+  --link: var(--amber-link);
+  --glow-rgb: 196, 138, 66;
+}
