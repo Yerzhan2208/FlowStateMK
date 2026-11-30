@@ -11,7 +11,7 @@
   opacity: 0;
   transition: opacity 400ms ease, box-shadow 400ms ease;
 }
-[data-glow='on'] #app::after {
+[data-screen='focus'][data-glow='on'] #app::after {
   opacity: 1;
 }
 

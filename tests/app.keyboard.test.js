@@ -4,61 +4,50 @@
  * switched to break entirely from the keyboard.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { createApp } from '../src/app.js';
+import { mount, press, startFromForm, $, text } from './helpers.js';
 
 const MIN = 60_000;
+let ctx;
 
-function press(key, code = '', target = window) {
-  const down = new KeyboardEvent('keydown', { key, code, bubbles: true, cancelable: true });
-  target.dispatchEvent(down);
-  target.dispatchEvent(new KeyboardEvent('keyup', { key, code, bubbles: true, cancelable: true }));
-  return down;
-}
-
-const $ = (sel) => document.querySelector(sel);
-const text = (sel) => $(sel).textContent;
-
-let app;
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(0);
-  document.body.innerHTML = '<div id="app"><header id="menu-root"></header><main id="screen-root"></main></div>';
-  app = createApp(document);
+  ctx = mount();
+  startFromForm({ task: 'Calculus revision' });
+  document.activeElement?.blur();
 });
 afterEach(() => {
-  app.destroy();
+  ctx.app.destroy();
   vi.useRealTimers();
 });
 
 describe('keyboard-only sprint', () => {
-  it('opens paused at 25:00 on sprint 1 of 4', () => {
-    expect(text('.pill')).toBe('Paused · Sprint 1 of 4');
+  it('starts running at 25:00 on sprint 1 of 4', () => {
+    expect(text('.pill')).toBe('Focus · Sprint 1 of 4');
     expect(text('.ring__time')).toBe('25:00');
-    expect(text('.cmd__caption--strong')).toBe('Resume · Space');
+    expect(text('.ring__subtitle')).toBe('left of 25:00 · Calculus revision');
+    expect(text('.cmd__caption--strong')).toBe('Pause · Space');
   });
 
-  it('Space starts, the clock runs, Space pauses', () => {
-    press(' ', 'Space');
-    expect(text('.pill')).toBe('Focus · Sprint 1 of 4');
+  it('the clock runs, Space pauses and resumes', () => {
     vi.advanceTimersByTime(6 * MIN + 18_000);
     expect(text('.ring__time')).toBe('18:42');
-    expect(text('.ring__subtitle')).toBe('left of 25:00 · Focus session');
-
-    press(' ', 'Space');
+    press(' ', { code: 'Space' });
     expect(text('.pill')).toBe('Paused · Sprint 1 of 4');
+    expect(text('.cmd__caption--strong')).toBe('Resume · Space');
     vi.advanceTimersByTime(5 * MIN);
     expect(text('.ring__time')).toBe('18:42');
+    press(' ', { code: 'Space' });
+    expect(text('.pill')).toBe('Focus · Sprint 1 of 4');
   });
 
   it('+ adds five minutes', () => {
-    press(' ', 'Space');
     press('+');
     expect(text('.ring__time')).toBe('30:00');
-    expect(text('.ring__subtitle')).toBe('left of 30:00 · Focus session');
+    expect(text('.ring__subtitle')).toBe('left of 30:00 · Calculus revision');
   });
 
-  it('B switches to break (label, icon text and theme change), F returns to focus', () => {
-    press(' ', 'Space');
+  it('B switches to break (label, button text and theme change), F returns to focus', () => {
     press('b');
     expect(text('.pill')).toBe('Break · After sprint 1 of 4');
     expect(document.documentElement.dataset.phase).toBe('break');
@@ -74,7 +63,6 @@ describe('keyboard-only sprint', () => {
   });
 
   it('S skips a break but does nothing during focus', () => {
-    press(' ', 'Space');
     press('s');
     expect(text('.pill')).toBe('Focus · Sprint 1 of 4');
     press('b');
@@ -83,16 +71,14 @@ describe('keyboard-only sprint', () => {
   });
 
   it('a sprint that runs out moves to its break on its own', () => {
-    press(' ', 'Space');
     vi.advanceTimersByTime(25 * MIN + 500);
     expect(text('.pill')).toBe('Break · After sprint 1 of 4');
   });
 
   it('Space on a focused button pauses instead of clicking the button', () => {
-    press(' ', 'Space');
     const addBtn = $('.cmd--secondary button');
     addBtn.focus();
-    const down = press(' ', 'Space', addBtn);
+    const down = press(' ', { code: 'Space' }, addBtn);
     expect(down.defaultPrevented).toBe(true);
     expect(text('.pill')).toBe('Paused · Sprint 1 of 4');
     expect(text('.ring__time')).toBe('25:00');
@@ -100,8 +86,24 @@ describe('keyboard-only sprint', () => {
 
   it('every route gives the same state: button click == key press', () => {
     $('.btn-pause').click();
-    expect(text('.pill')).toBe('Focus · Sprint 1 of 4');
+    expect(text('.pill')).toBe('Paused · Sprint 1 of 4');
     $('.cmd--secondary button').click();
     expect(text('.ring__time')).toBe('30:00');
+  });
+
+  it('volume, sound and view keys work', () => {
+    press('ArrowUp');
+    expect(text('.sound .panel__value')).toBe('67%');
+    press('ArrowDown');
+    press('ArrowDown');
+    expect(text('.sound .panel__value')).toBe('57%');
+    press('m');
+    expect(text('.sound .panel__value')).toBe('Muted');
+    press('3');
+    expect(text('.sound__name')).toBe('Pink noise');
+    press('h');
+    expect($('.hintbar').hidden).toBe(true);
+    press('g');
+    expect(document.documentElement.dataset.glow).toBe('off');
   });
 });

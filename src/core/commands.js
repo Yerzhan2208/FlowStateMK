@@ -19,7 +19,7 @@
 
 export const SOURCES = Object.freeze(['key', 'pointer', 'menu', 'gesture', 'voice', 'auto']);
 
-export function createCommandBus(store, { now = () => Date.now() } = {}) {
+export function createCommandBus(store, { now = () => Date.now(), effects = {} } = {}) {
   const commands = new Map();
   const observers = new Set();
 
@@ -58,7 +58,7 @@ export function createCommandBus(store, { now = () => Date.now() } = {}) {
     if (!cmd.enabled(state)) return false;
 
     const source = meta.source ?? 'pointer';
-    const partial = cmd.run(state, args, { dispatch, getState: store.getState, now });
+    const partial = cmd.run(state, args, { dispatch, getState: store.getState, now, effects });
     if (partial) store.setState(partial);
 
     const event = { name, args, source, at: now() };

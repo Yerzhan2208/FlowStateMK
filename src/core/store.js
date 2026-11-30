@@ -2,6 +2,9 @@
  * Minimal observable store. State is replaced, never mutated, so
  * subscribers can compare slices by reference.
  */
+import { createTimer } from './timer.js';
+import { defaultDraft } from './session.js';
+
 export function createStore(initialState = {}) {
   let state = initialState;
   const listeners = new Set();
@@ -43,17 +46,21 @@ export function createStore(initialState = {}) {
   return { getState, setState, subscribe };
 }
 
-/** Initial app state. Slices get filled in by later phases. */
-export function initialState() {
+/** Initial app state. */
+export function initialState(now = Date.now()) {
   return {
-    screen: 'start',
+    screen: 'start', // 'start' | 'focus' | 'summary'  (welcome + tutorial: Phase 8)
+    now,
     session: null,
-    timer: { phase: 'idle', paused: false, sprintIndex: 0, durationMs: 0, endsAt: null, remainingMs: 0 },
+    timer: createTimer(),
+    draft: defaultDraft(),
+    history: [], // finished sessions, newest first
+    lastSummaryId: null,
     sound: { id: 'brown', volume: 62, muted: false },
-    thoughts: [],
+    thoughts: [], // all thoughts, each tagged with its sessionId
     view: { compact: false, hints: true, glow: true, presence: 60, fullscreen: false },
     status: { hand: 'off', mic: 'off', face: 'off' },
-    ui: { menu: null, overlay: null },
-    log: [],
+    ui: { menu: null, overlay: null, toast: null },
+    log: [], // current session's events
   };
 }

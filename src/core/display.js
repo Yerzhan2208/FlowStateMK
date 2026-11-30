@@ -10,6 +10,7 @@ export const SOUNDS = Object.freeze({
   rain: 'Rainfall',
   pink: 'Pink noise',
   binaural: 'Binaural beats',
+  none: 'No sound',
 });
 
 export const BREAK_TASK = 'stand up and stretch';
@@ -51,9 +52,49 @@ export function ringFraction(timer, now) {
   return Math.min(1, Math.max(0, remaining(timer, now) / timer.durationMs));
 }
 
-/** The sound that should be playing: breaks switch to rainfall (report 4.12). */
+/** The sound that should be playing: breaks switch to rainfall (report 4.12), unless sound is off. */
 export function activeSoundId(state) {
+  if (state.sound.id === 'none') return 'none';
   return state.timer.phase === 'break' ? 'rain' : state.sound.id;
+}
+
+const DAY = 86_400_000;
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+/** today / yesterday / Monday / last week / 3 Mar, as on the Recent sessions list. */
+export function recentLabel(ts, now) {
+  const startOf = (t) => {
+    const d = new Date(t);
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  };
+  const days = Math.round((startOf(now) - startOf(ts)) / DAY);
+  if (days <= 0) return 'today';
+  if (days === 1) return 'yesterday';
+  if (days < 7) return WEEKDAYS[new Date(ts).getDay()];
+  if (days < 14) return 'last week';
+  return new Date(ts).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}
+
+/** "4 × 25 min · Brown noise · yesterday" */
+export function sessionLine(record, now) {
+  const sound = SOUNDS[record.sound] ?? SOUNDS.brown;
+  return `${record.sprints} × ${record.sprintMin} min · ${sound} · ${recentLabel(record.startedAt, now)}`;
+}
+
+/** 115 -> "1 h 55 min", 45 -> "45 min" */
+export function formatMinutes(total) {
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (!h) return `${m} min`;
+  return m ? `${h} h ${m} min` : `${h} h`;
+}
+
+/** "Ends about 12:10 · total 1 h 55 min" */
+export function endsAbout(totalMinutes, now, locale) {
+  const end = new Date(now + totalMinutes * 60_000);
+  const time = end.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+  return `Ends about ${time} · total ${formatMinutes(totalMinutes)}`;
 }
 
 /** "2 min ago · voice" / "Sprint 1" for thought cards. */

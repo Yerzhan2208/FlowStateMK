@@ -166,6 +166,17 @@ Each phase: build → `npm run dev` and compare with `docs/screens` → `npm tes
 - Break theme from `F6-Break.html`: `.theme-break` swaps tokens to amber/sand, cup icon, "Break · after sprint 2 of 4", button text "Focus now · Key: F", chime note.
 - Temporary: start a default 4 × 25 session on load until Phase 2 adds Start Session.
 
+**Phase 2 notes (done):**
+- Menus come from `src/core/menuModel.js`. Labels, keys and greyed-out states come from the command registry, and a test checks every row of the CLAUDE.md table against the menu and the key map.
+- During a break, the Session menu item "Switch to break · B" becomes "Switch to focus · F", so F is reachable from the menu too.
+- Dialogs follow one pattern: the menu or key opens the dialog, and its confirm button dispatches the same command with `{ confirmed: true }`. This applies to End session…, Start new session…, Custom… and Park a thought….
+- Q6 and Q7 defaults are implemented. T opens a dark capsule with a text field, L opens a list dialog, and Help items open one dialog. The Gesture guide includes the live menu map.
+- Q1: Ctrl+N stays as designed. In full screen (F11 or View › Full screen) the app calls Keyboard Lock for `KeyN` so the page can receive Ctrl+N. **Not yet verified in a real browser.**
+- Disabled until their phase: Compact mode (Phase 7) and Replay tutorial (Phase 4/8).
+- Persistence: a running session is saved every 5 s and on every change. After a reload within 60 s it keeps running. After longer it comes back paused at the time it was last seen.
+- The summary narrative adds "Ended early during sprint N." when the session was ended with End session….
+- After a session starts, the new-session form keeps the settings but clears the task name. Repeating a session is what Recent sessions is for.
+
 ### Phase 2 – Menus, Start Session, Summary, persistence
 - Menu bar from fig 4.2 / fig 4.8 / `F3b-Menu.html`, generated from the command registry. Alt opens, ←/→ between titles, ↑/↓ within, → / Enter opens a submenu, Esc and outside click close, timer keeps running. Radio dots (sound, sprint length, presence), check marks (hints, glow).
 - Commands added: skipBreak, setSprintLength, startNewSession…, endSession…, selectSound (state only, no audio yet), volume up/down/mute (state only), parkThought (T opens text field), showThoughts (L), copyAll, clearDone, toggleCompact (stub), toggleHints, toggleGlow, fullscreen (F11 via Fullscreen API), presence submenu (state only), Help items.

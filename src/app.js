@@ -1,46 +1,109 @@
 import { createStore, initialState } from './core/store.js';
 import { createCommandBus } from './core/commands.js';
 import { registerTimerCommands } from './core/timerCommands.js';
+import { registerAppCommands } from './core/appCommands.js';
 import { startClock } from './core/clock.js';
+import { draftFrom } from './core/session.js';
+import { createPersistence, KEYS, prefsFrom, activeFrom, restoreActive } from './core/persistence.js';
+import { isRunning } from './core/timer.js';
 import { attachKeyboard } from './input/keyboard.js';
 import { mountMenuBar } from './ui/menuBar.js';
 import { mountFocusScreen } from './ui/screens/focus.js';
-import { config } from './config.js';
+import { mountStartScreen } from './ui/screens/start.js';
+import { mountSummaryScreen } from './ui/screens/summary.js';
+import { mountOverlays } from './ui/overlays.js';
+
+const SCREENS = { focus: mountFocusScreen, start: mountStartScreen, summary: mountSummaryScreen };
+
+/** Commands worth a line in the session log (the Summary narrative reads them). */
+const LOGGED = new Set(['togglePause', 'addFiveMinutes', 'switchToBreak', 'switchToFocus', 'skipBreak', 'parkThought']);
+
+/** How often a running session is written to storage (also written on every real change). */
+const ACTIVE_SAVE_MS = 5000;
 
 /**
  * Builds the app into the given document. Separate from main.js so tests
- * can mount it in jsdom with a fake clock.
+ * can mount it in jsdom with a fake clock and fake storage.
  */
-export function createApp(doc = document, { now = () => Date.now() } = {}) {
-  const store = createStore(initialState());
-  const bus = createCommandBus(store, { now });
+export function createApp(doc = document, { now = () => Date.now(), storage, effects } = {}) {
+  const win = doc.defaultView ?? window;
+  const persist = createPersistence(storage);
+  const store = createStore(loadState(persist, now()));
+  const bus = createCommandBus(store, { now, effects: effects ?? browserEffects(doc) });
   registerTimerCommands(bus);
+  registerAppCommands(bus);
 
   const cleanups = [];
 
-  // Theme attributes live on <html> so tokens.css can swap the palette.
+  // Log the route of session commands for the Summary ("paused 3 times by palm gesture").
+  cleanups.push(bus.onDispatch((event, state) => {
+    if (!LOGGED.has(event.name) || !state.session) return;
+    if (event.name === 'parkThought' && event.args.text == null) return; // only opened the field
+    store.setState((s) => ({
+      log: [...s.log, {
+        type: 'command',
+        name: event.name,
+        source: event.source,
+        at: event.at,
+        sprint: s.timer.sprintIndex,
+        paused: s.timer.paused,
+      }],
+    }));
+  }));
+
+  // Theme attributes on <html>: tokens.css swaps the palette, focus.css the glow.
   const html = doc.documentElement;
   const applyTheme = (s) => {
-    html.dataset.phase = s.timer.phase === 'break' ? 'break' : 'focus';
+    html.dataset.screen = s.screen;
+    html.dataset.phase = s.screen === 'focus' && s.timer.phase === 'break' ? 'break' : 'focus';
     html.dataset.glow = s.view.glow ? 'on' : 'off';
   };
   applyTheme(store.getState());
   cleanups.push(store.subscribe(applyTheme));
 
-  cleanups.push(mountMenuBar(doc.getElementById('menu-root'), store));
-  cleanups.push(mountFocusScreen(doc.getElementById('screen-root'), { store, bus, now }));
-  cleanups.push(attachKeyboard(doc.defaultView ?? window, bus));
+  cleanups.push(mountMenuBar(doc.getElementById('menu-root'), { store, bus }));
+  cleanups.push(mountOverlays(doc.getElementById('overlay-root'), { store, bus, now }));
 
-  // Phase 1 only: no Start Session screen yet, so open a default
-  // 4 × 25 session, paused at 25:00. Space starts it.
-  // Replaced by Start Session in Phase 2.
-  bus.dispatch('startSession', {
-    task: 'Focus session',
-    sprintMin: config.timer.defaultSprintMinutes,
-    sprints: config.timer.defaultSprints,
-    breakMin: config.timer.breakMinutes,
-  }, { source: 'auto' });
-  bus.dispatch('togglePause', {}, { source: 'auto' });
+  // Screen router: one screen mounted at a time.
+  const screenRoot = doc.getElementById('screen-root');
+  let unmountScreen = null;
+  let mounted = null;
+  const route = (screen) => {
+    if (screen === mounted) return;
+    unmountScreen?.();
+    mounted = screen;
+    unmountScreen = (SCREENS[screen] ?? mountStartScreen)(screenRoot, { store, bus, now });
+  };
+  route(store.getState().screen);
+  cleanups.push(store.subscribe((s) => s.screen, route));
+  cleanups.push(() => unmountScreen?.());
+
+  cleanups.push(attachKeyboard(win, bus, store));
+
+  // Full screen follows the browser (also when the user leaves with Esc).
+  const onFullscreen = () => {
+    const on = Boolean(doc.fullscreenElement);
+    store.setState((s) => ({ view: { ...s.view, fullscreen: on } }));
+  };
+  doc.addEventListener('fullscreenchange', onFullscreen);
+  cleanups.push(() => doc.removeEventListener('fullscreenchange', onFullscreen));
+
+  // ---------- persistence ----------
+  cleanups.push(store.subscribe((s) => s.sound, () => persist.write(KEYS.prefs, prefsFrom(store.getState()))));
+  cleanups.push(store.subscribe((s) => s.view, () => persist.write(KEYS.prefs, prefsFrom(store.getState()))));
+  cleanups.push(store.subscribe((s) => s.draft, () => persist.write(KEYS.prefs, prefsFrom(store.getState()))));
+  cleanups.push(store.subscribe((s) => s.history, (history) => persist.write(KEYS.history, history)));
+  cleanups.push(store.subscribe((s) => s.thoughts, (thoughts) => persist.write(KEYS.thoughts, thoughts)));
+  const saveActive = () => persist.write(KEYS.active, activeFrom(store.getState(), now()));
+  cleanups.push(store.subscribe((s) => s.timer, saveActive));
+  cleanups.push(store.subscribe((s) => s.session, saveActive));
+  cleanups.push(store.subscribe((s) => s.log, saveActive));
+  const activeTimer = setInterval(() => {
+    if (store.getState().session) saveActive();
+  }, ACTIVE_SAVE_MS);
+  cleanups.push(() => clearInterval(activeTimer));
+  win.addEventListener('pagehide', saveActive);
+  cleanups.push(() => win.removeEventListener('pagehide', saveActive));
 
   cleanups.push(startClock(store, { now }));
 
@@ -48,5 +111,72 @@ export function createApp(doc = document, { now = () => Date.now() } = {}) {
     store,
     bus,
     destroy: () => cleanups.forEach((fn) => fn && fn()),
+  };
+}
+
+/** Initial state from storage. Returning users open on Start Session (report 4.1). */
+function loadState(persist, now) {
+  const base = initialState(now);
+  const prefs = persist.read(KEYS.prefs, null);
+  const history = asArray(persist.read(KEYS.history, []));
+  const thoughts = asArray(persist.read(KEYS.thoughts, []));
+
+  const state = {
+    ...base,
+    history,
+    thoughts,
+    sound: { ...base.sound, ...prefs?.sound },
+    view: { ...base.view, ...prefs?.view },
+    draft: prefs?.draft ? { ...base.draft, ...prefs.draft, options: { ...base.draft.options, ...prefs.draft.options } } : draftFrom(history),
+  };
+
+  // A session that was running when the page closed comes back on the Focus screen.
+  const active = restoreActive(persist.read(KEYS.active, null), now);
+  if (active && isRunning(active.timer)) {
+    return { ...state, session: active.session, timer: active.timer, log: active.log ?? [], screen: 'focus' };
+  }
+  return state;
+}
+
+function asArray(v) {
+  return Array.isArray(v) ? v : [];
+}
+
+/** Real browser side effects; tests pass fakes instead. */
+function browserEffects(doc) {
+  const win = doc.defaultView;
+  return {
+    copyText(text) {
+      if (win.navigator.clipboard?.writeText) return win.navigator.clipboard.writeText(text);
+      // Fallback for insecure contexts: a hidden textarea + execCommand.
+      const area = doc.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      doc.body.append(area);
+      area.select();
+      try {
+        doc.execCommand('copy');
+      } finally {
+        area.remove();
+      }
+      return Promise.resolve();
+    },
+    async toggleFullscreen() {
+      try {
+        if (doc.fullscreenElement) {
+          win.navigator.keyboard?.unlock?.();
+          await doc.exitFullscreen();
+        } else {
+          await doc.documentElement.requestFullscreen();
+          // In full screen, Keyboard Lock lets the page receive Ctrl+N
+          // (reserved by Chrome otherwise). Esc still leaves full screen.
+          await win.navigator.keyboard?.lock?.(['KeyN']).catch(() => {});
+        }
+      } catch {
+        /* not allowed (no user gesture, or blocked): ignore */
+      }
+    },
   };
 }

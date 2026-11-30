@@ -14,6 +14,9 @@ import {
   thoughtMeta,
   SOUNDS,
 } from '../../core/display.js';
+import { sessionThoughts } from '../../core/session.js';
+
+const PANEL_THOUGHTS = 4; // the rest are behind All (L)
 
 const R = 164;
 const CIRC = 2 * Math.PI * R;
@@ -80,7 +83,14 @@ export function mountFocusScreen(root, { store, bus, now }) {
   const thoughtsPanel = h('aside', { class: 'thoughts', 'aria-label': 'Parked thoughts' },
     h('div', { class: 'thoughts__head' },
       h('div', { class: 'eyebrow eyebrow--icon' }, icons.bulb(), thoughtsTitle),
-      h('a', { href: '#', class: 'thoughts__all', onclick: (e) => e.preventDefault() }, 'All (L)'),
+      h('a', {
+        href: '#',
+        class: 'thoughts__all',
+        onclick: (e) => {
+          e.preventDefault();
+          bus.dispatch('showThoughts', {}, { source: 'pointer' });
+        },
+      }, 'All (L)'),
     ),
     thoughtList,
   );
@@ -159,10 +169,12 @@ export function mountFocusScreen(root, { store, bus, now }) {
     setText(soundHint, isBreak ? 'Switches automatically for breaks' : 'Raise or lower your hand, or drag the slider');
 
     // thoughts (newest first)
-    if (last.thoughts !== state.thoughts || last.sprint !== timer.sprintIndex) {
+    const minute = Math.floor(t / 60_000); // "2 min ago" needs a refresh each minute
+    if (last.thoughts !== state.thoughts || last.sprint !== timer.sprintIndex || last.minute !== minute) {
       renderThoughts(state, t);
       last.thoughts = state.thoughts;
       last.sprint = timer.sprintIndex;
+      last.minute = minute;
     }
 
     // bottom area
@@ -171,13 +183,13 @@ export function mountFocusScreen(root, { store, bus, now }) {
   }
 
   function renderThoughts(state, t) {
-    const list = state.thoughts;
+    const list = state.session ? sessionThoughts(state.thoughts, state.session.id) : [];
     setText(thoughtsTitle, `Thoughts · ${list.length}`);
     setChildren(
       thoughtList,
       list.length === 0
         ? h('div', { class: 'thoughts__empty' }, 'Press T or say “Sudden thought…” to park one here.')
-        : list.map((th) => {
+        : list.slice(0, PANEL_THOUGHTS).map((th) => {
             const old = th.sprintIndex && th.sprintIndex !== state.timer.sprintIndex;
             return h('div', { class: `thought${old ? ' thought--old' : ''}` },
               th.text,
