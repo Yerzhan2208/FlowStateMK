@@ -30,6 +30,8 @@ Voice: "Sudden thought: …", "Add five minutes", "Start 50-minute sprint".
 
 ## Tuning gestures
 
+In the app, press **`** (backquote) or open `http://localhost:5173/?debug` for a small floating camera window. It shows the landmarks (green = used, amber = seen but rejected) and what each classifier sees, live, while you use the real screens.
+
 Open `http://localhost:5173/debug.html`. It shows the landmarks and what each classifier sees. Thresholds live in `src/config.js`.
 Use **Record** to save a few seconds of a gesture, then put the file in `tests/fixtures/landmarks/`, and `npm test` will replay it.
 

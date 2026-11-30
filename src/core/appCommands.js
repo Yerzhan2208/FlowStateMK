@@ -346,5 +346,13 @@ export function registerAppCommands(bus) {
     },
   });
   bus.register({ name: 'closeMenu', label: 'Close menu', run: (s) => ({ ui: { ...s.ui, menu: null } }) });
+
+  // Developer tool (not in the report's menus): floating camera + classifier readout.
+  bus.register({
+    name: 'toggleGestureDebug',
+    label: 'Gesture debug',
+    key: '`',
+    run: (s) => ({ ui: { ...s.ui, debug: !s.ui.debug } }),
+  });
   bus.register({ name: 'closeOverlay', label: 'Close', run: (s) => overlay(s, null) });
 }

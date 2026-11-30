@@ -21,6 +21,7 @@ import { mountWelcomeScreen } from './ui/screens/welcome.js';
 import { mountOverlays } from './ui/overlays.js';
 import { mountVolumeOverlay } from './ui/volumeOverlay.js';
 import { createCompactMode } from './ui/compact.js';
+import { mountGestureDebug } from './ui/gestureDebug.js';
 import { createAudioEngine } from './audio/engine.js';
 import { attachSound } from './audio/soundController.js';
 
@@ -131,6 +132,11 @@ export function createApp(doc = document, {
   const volumeRoot = doc.createElement('div');
   overlayRoot.append(volumeRoot);
   cleanups.push(mountVolumeOverlay(volumeRoot, ctx));
+  cleanups.push(mountGestureDebug(overlayRoot, ctx));
+  // ?debug in the URL opens the gesture debug panel straight away.
+  if (new URLSearchParams(win.location?.search ?? '').has('debug')) {
+    store.setState((s) => ({ ui: { ...s.ui, debug: true } }));
+  }
 
   // Screen router: one screen mounted at a time.
   const screenRoot = doc.getElementById('screen-root');

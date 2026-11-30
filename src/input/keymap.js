@@ -38,6 +38,7 @@ export function keyToCommand(e, editable = false) {
   // "+" needs Shift on most layouts, so also accept the unshifted "=" key and the numpad.
   if (key === '+' || key === '=' || e.code === 'NumpadAdd') return { name: 'addFiveMinutes' };
   if (key === '?') return { name: 'gestureGuide' };
+  if (key === '`' || e.code === 'Backquote') return { name: 'toggleGestureDebug' };
   if (key === 'ArrowUp') return { name: 'volumeUp', repeat: true };
   if (key === 'ArrowDown') return { name: 'volumeDown', repeat: true };
   if (SOUND_KEYS[key]) return { name: 'selectSound', args: { id: SOUND_KEYS[key] } };

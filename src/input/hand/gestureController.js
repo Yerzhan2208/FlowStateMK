@@ -13,6 +13,7 @@
  */
 import { createOpenPalm, createSwipe, createWristVolume } from './detectors.js';
 import { config } from '../../config.js';
+import { isOpenPalm, isFist, handSize, wristNorm, fingerExtended, thumbExtended, FINGERS } from './landmarks.js';
 
 const SWIPE_BLOCKS_VOLUME_MS = 1000;
 
@@ -23,7 +24,10 @@ export function createGestureController({ bus, store }) {
   const volume = createWristVolume({ ...g.wristVolume, getVolume: () => store.getState().sound.volume });
   const listeners = new Set();
   let lastHand = null;
+  let lastRaw = null;
   let volumeBlockedUntil = 0;
+  // Per-frame snapshot for the gesture debug panel (not part of app state: no re-renders).
+  let debug = { frames: 0 };
 
   const emit = (event) => listeners.forEach((fn) => fn(event));
 
@@ -37,7 +41,8 @@ export function createGestureController({ bus, store }) {
 
   /** Feed one frame (or null when no hand is visible). `t` is the frame time. */
   function onFrame(frame, t = frame?.t ?? Date.now()) {
-    const usable = frame && isUsable(frame) ? frame : null;
+    const rejected = frame ? rejectReason(frame) : null;
+    const usable = frame && !rejected ? frame : null;
 
     // A swipe often ends with the hand resting at the side: don't let that open the volume overlay.
     const v = volume.update(t < volumeBlockedUntil && volume.phase !== 'active' ? null : usable, t);
@@ -79,13 +84,32 @@ export function createGestureController({ bus, store }) {
     }
     setHand(v.phase === 'active' ? 'tracking' : usable ? 'found' : 'idle');
     lastHand = usable;
+    lastRaw = frame ?? null;
+    debug = snapshot(frame, rejected, v, palmProgress, volumeBusy, t, debug.frames + 1);
   }
 
-  /** Ignore hands that are tiny (far away, or on the desk) or at the very bottom (typing). */
-  function isUsable(frame) {
-    const size = Math.hypot(frame.kp.wrist.x - frame.kp.middle_finger_mcp.x, frame.kp.wrist.y - frame.kp.middle_finger_mcp.y);
-    if (size < g.minHandSizePx) return false;
-    return frame.kp.wrist.y / frame.h < 0.95;
+  function snapshot(frame, rejected, v, palmProgress, volumeBusy, t, frames) {
+    const base = { t, frames, volume: { phase: v.phase, value: v.value ?? null, riseCm: v.riseCm ?? null }, palm: palmProgress, volumeBusy };
+    if (!frame) return { ...base, hand: false };
+    const kp = frame.kp;
+    return {
+      ...base,
+      hand: true,
+      rejected,
+      score: frame.score,
+      size: handSize(kp),
+      wrist: wristNorm(frame),
+      fingers: { thumb: thumbExtended(kp), ...Object.fromEntries(FINGERS.map((f) => [f.split('_')[0], fingerExtended(kp, f)])) },
+      open: isOpenPalm(kp),
+      fist: isFist(kp),
+    };
+  }
+
+  /** Ignore hands that are tiny (far away, or on the desk) or at the very bottom (typing). Returns why, or null. */
+  function rejectReason(frame) {
+    if (handSize(frame.kp) < g.minHandSizePx) return 'too small / far';
+    if (frame.kp.wrist.y / frame.h >= 0.95) return 'too low (typing zone)';
+    return null;
   }
 
   return {
@@ -96,6 +120,13 @@ export function createGestureController({ bus, store }) {
     },
     get lastHand() {
       return lastHand;
+    },
+    /** Latest frame even if rejected (debug panel draws it in a different colour). */
+    get lastRaw() {
+      return lastRaw;
+    },
+    get debug() {
+      return debug;
     },
   };
 }

@@ -1508,3 +1508,110 @@
     animation-duration: 0.01ms !important;
   }
 }
+
+/* ---------- Gesture debug panel (developer tool, ` key or ?debug) ---------- */
+.gdebug {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 95;
+  width: 264px;
+  padding: 10px 12px 12px;
+  border-radius: 16px;
+  background: rgba(30, 41, 37, 0.94);
+  color: #e3ece6;
+  box-shadow: 0 16px 40px rgba(30, 41, 37, 0.3);
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gdebug__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: #a9c7b7;
+}
+.gdebug__close {
+  width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  border: none;
+  background: transparent;
+  color: #e3ece6;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.gdebug__view {
+  position: relative;
+  width: 240px;
+  height: 180px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #26302c;
+}
+.gdebug__cam canvas {
+  display: block;
+}
+.gdebug__offwrap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px;
+  text-align: center;
+  font-size: 12px;
+  color: #bfe0cf;
+}
+.gdebug__btn {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 16px;
+  border: none;
+  background: #f2f4f1;
+  color: #1e2925;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.gdebug__bar {
+  height: 4px;
+  border-radius: 2px;
+  background: #3a4641;
+  overflow: hidden;
+}
+.gdebug__fill {
+  height: 100%;
+  width: 0;
+  background: #7fb89b;
+}
+.gdebug__lines {
+  margin: 0;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 10.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.gdebug__events {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 10.5px;
+  color: #a3ada8;
+}
+.gdebug__events:empty::before {
+  content: 'No gestures recognised yet';
+}
+.gdebug__events .is-new {
+  color: #7fb89b;
+  font-weight: 700;
+}

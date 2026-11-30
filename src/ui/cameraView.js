@@ -9,6 +9,7 @@ import { hand as handShape } from '../input/hand/handShape.js';
 const BG = [38, 48, 44]; // #26302C
 const LINE = [191, 224, 207]; // #BFE0CF
 const AXIS = [127, 184, 155]; // #7FB89B
+const REJECTED = [226, 196, 156]; // #E2C49C (amber line)
 
 /**
  * mountCameraView(container, {
@@ -79,9 +80,15 @@ export async function mountCameraView(container, opts) {
         p.line(x + 6, height * 0.78, x, height * 0.86);
       }
 
-      const frame = getFrame?.();
+      let frame = getFrame?.();
+      let color = LINE;
+      // Debug: a hand that was seen but rejected (too small / too low) is drawn in amber.
+      if (!frame && opts.getRawFrame) {
+        frame = opts.getRawFrame();
+        color = REJECTED;
+      }
       if (frame) {
-        p.stroke(...LINE);
+        p.stroke(...color);
         p.strokeWeight(target ? 2.5 : 1.5);
         for (const [a, b] of CONNECTIONS) {
           if (frame.kp[a] && frame.kp[b]) p.line(...map(frame.kp[a]), ...map(frame.kp[b]));
