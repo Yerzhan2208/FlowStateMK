@@ -11,6 +11,8 @@ import { openCamera, permissionState } from './camera.js';
 import { loadMl5 } from './ml5loader.js';
 import { createVisionLock, createScheduler } from './vision.js';
 import { startHandTracking } from './hand/handTracker.js';
+import { pickHand } from './hand/landmarks.js';
+import { config } from '../config.js';
 
 export function createDevices({ store, win, gestures, extensions = {} }) {
   const lock = createVisionLock();
@@ -30,7 +32,14 @@ export function createDevices({ store, win, gestures, extensions = {} }) {
       try {
         camera = await openCamera();
         const ml5 = await loadMl5();
-        hand = await startHandTracking({ ml5, video: camera.video, lock, scheduler, onFrame: gestures.onFrame });
+        hand = await startHandTracking({
+          ml5,
+          video: camera.video,
+          lock,
+          scheduler,
+          onFrame: gestures.onFrame,
+          pick: (hands) => pickHand(hands, store.getState().view.hand, config.gestures.handednessSwapped),
+        });
         setDevice('camera', 'on');
         setStatus({ hand: 'idle' });
         presence = (await extensions.startPresence?.({ ml5, video: camera.video, lock })) ?? null;

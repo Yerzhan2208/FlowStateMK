@@ -53,5 +53,62 @@ export function toFrame(hand, video, t, minScore = 0.6) {
   const kp = {};
   for (const k of hand.keypoints) kp[k.name] = { x: k.x, y: k.y };
   if (!kp.wrist || !kp.middle_finger_mcp) return null;
-  return { t, w: video.videoWidth || video.width, h: video.videoHeight || video.height, kp, score: hand.confidence ?? 1 };
+  return {
+    t,
+    w: video.videoWidth || video.width,
+    h: video.videoHeight || video.height,
+    kp,
+    score: hand.confidence ?? 1,
+    side: handSide(hand.handedness),
+  };
+}
+
+/**
+ * Which of the user's hands this is: 'right' | 'left' | null.
+ * ml5 reports MediaPipe's label; config.gestures.handednessSwapped flips it
+ * if the label turns out to be mirrored (check it in the debug panel, ` key).
+ */
+export function handSide(label, swapped = false) {
+  const l = String(label ?? '').toLowerCase();
+  if (l !== 'left' && l !== 'right') return null;
+  if (!swapped) return l;
+  return l === 'left' ? 'right' : 'left';
+}
+
+/**
+ * Pick the hand to track (report 5.2: right, left or either, chosen in the
+ * tutorial). Hands of the other side are ignored; with 'either' the most
+ * confident hand wins.
+ */
+export function pickHand(hands, preferred = 'either', swapped = false) {
+  const list = (hands ?? []).filter(Boolean);
+  const wanted = preferred === 'either' ? list : list.filter((h) => handSide(h.handedness, swapped) === preferred);
+  return wanted.reduce((best, h) => (!best || (h.confidence ?? 0) > (best.confidence ?? 0) ? h : best), null);
+}
+
+/**
+ * Exponential moving average over each landmark (report 5.2, step 1), to
+ * reduce jitter. alpha is the weight of the new frame. The average restarts
+ * when the hand was lost or frames are more than resetAfterMs apart, so an
+ * old position never drags a new hand across the frame.
+ */
+export function createSmoother({ alpha = 0.5, resetAfterMs = 200 } = {}) {
+  let prev = null;
+  return function smooth(frame) {
+    if (!frame) {
+      prev = null;
+      return null;
+    }
+    if (!prev || frame.t - prev.t > resetAfterMs || frame.side !== prev.side) {
+      prev = frame;
+      return frame;
+    }
+    const kp = {};
+    for (const [name, p] of Object.entries(frame.kp)) {
+      const q = prev.kp[name];
+      kp[name] = q ? { x: q.x + alpha * (p.x - q.x), y: q.y + alpha * (p.y - q.y) } : p;
+    }
+    prev = { ...frame, kp };
+    return prev;
+  };
 }

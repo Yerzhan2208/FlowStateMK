@@ -49,10 +49,13 @@ export function createOpenPalm({ holdMs = 1000, cooldownMs = 1500, maxMoveRatio 
 }
 
 /**
- * Horizontal swipe: the wrist travels at least minDistance (fraction of the
- * frame width) within windowMs, mostly sideways. Either direction.
+ * Horizontal swipe (report 5.2): the wrist moves sideways by at least
+ * minDistanceH hand sizes (h = wrist -> middle knuckle) within windowMs,
+ * while its vertical movement stays below maxDyH hand sizes. Measuring in
+ * hand sizes makes the same swipe count at 40 cm or 90 cm from the camera.
+ * Either direction.
  */
-export function createSwipe({ windowMs = 300, minDistance = 0.22, maxSlope = 0.6, cooldownMs = 1200 } = {}) {
+export function createSwipe({ windowMs = 350, minDistanceH = 2.5, maxDyH = 1, cooldownMs = 1500 } = {}) {
   let history = [];
   let cooldownUntil = 0;
 
@@ -62,15 +65,17 @@ export function createSwipe({ windowMs = 300, minDistance = 0.22, maxSlope = 0.6
       return { fired: false };
     }
     const { t } = frame;
-    const p = wristNorm(frame);
-    history.push({ t, x: p.x, y: p.y });
-    history = history.filter((h) => t - h.t <= windowMs);
+    const { x, y } = frame.kp.wrist;
+    history.push({ t, x, y, size: handSize(frame.kp) });
+    history = history.filter((p) => t - p.t <= windowMs);
     if (t < cooldownUntil || history.length < 2) return { fired: false };
 
     const first = history[0];
-    const dx = p.x - first.x;
-    const dy = p.y - first.y;
-    if (Math.abs(dx) >= minDistance && Math.abs(dy) <= Math.abs(dx) * maxSlope) {
+    const size = history.reduce((sum, p) => sum + p.size, 0) / history.length;
+    if (size <= 0) return { fired: false };
+    const dx = (x - first.x) / size;
+    const dy = Math.max(...history.map((p) => p.y)) - Math.min(...history.map((p) => p.y));
+    if (Math.abs(dx) >= minDistanceH && dy / size <= maxDyH) {
       history = [];
       cooldownUntil = t + cooldownMs;
       return { fired: true, direction: dx > 0 ? 'right' : 'left' };

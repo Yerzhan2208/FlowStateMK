@@ -1142,6 +1142,28 @@
   align-self: flex-start;
   margin-top: -10px;
 }
+.tut__hand {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.tut__hand-title {
+  float: left;
+  padding: 0;
+  margin-right: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--text);
+}
+.tut__hand-row {
+  display: flex;
+  gap: 8px;
+}
 .tut__tips {
   padding: 14px 16px;
   border-radius: 14px;

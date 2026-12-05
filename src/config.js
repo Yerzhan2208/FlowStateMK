@@ -26,11 +26,17 @@ export const config = Object.freeze({
       maxMoveRatio: 0.25, // wrist may drift this fraction of the hand size and still count as "still"
     },
     swipe: {
-      windowMs: 300, // wrist must cover the distance within ~300 ms
-      minDistance: 0.22, // fraction of the frame width
-      maxSlope: 0.6, // |dy| / |dx|: mostly horizontal
-      cooldownMs: 1200,
+      windowMs: 350, // report 5.2: within about 0.35 s
+      minDistanceH: 2.5, // report 5.2: about 2.5 hand sizes sideways
+      maxDyH: 1, // report 5.2: vertical movement below 1 hand size
+      cooldownMs: 1500,
     },
+    cooldownMs: 1500, // report 5.2: after ANY accepted gesture, palm and swipe wait this long
+    smoothing: {
+      alpha: 0.5, // weight of the newest frame in the landmark moving average (report 5.2)
+      resetAfterMs: 200, // restart the average after a gap this long
+    },
+    handednessSwapped: false, // flip if the debug panel shows "left" for your right hand
     wristVolume: {
       linearLimitCm: 10, // V = 2R up to here (report 4.10)
       handRefCm: 9, // assumed wrist -> middle-finger knuckle length

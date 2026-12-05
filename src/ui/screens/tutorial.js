@@ -2,7 +2,8 @@
  * Gesture Tutorial (report 4.6, fig 4.5, F2-Tutorial.html). Step 2 of setup.
  * The camera view on the left draws the hand landmarks over a dotted target
  * pose; a percentage ring fills while the palm is held. Each gesture on the
- * right is ticked once it is recognised, then the voice step.
+ * right is ticked once it is recognised, then the voice step. The user also
+ * chooses the tracking hand here: right, left or either (report 5.2).
  */
 import { h, setText, setChildren } from '../dom.js';
 import { icons } from '../icons.js';
@@ -73,6 +74,18 @@ export function mountTutorialScreen(root, { store, bus, signals, devices, gestur
   const micBtn = h('button', { type: 'button', class: 'linklike tut__mic' }, 'Turn on microphone');
   micBtn.addEventListener('click', () => send('toggleMic'));
 
+  // Tracking hand (report 5.2): radio buttons, one choice of three.
+  const HANDS = [['either', 'Either'], ['right', 'Right'], ['left', 'Left']];
+  const handInputs = HANDS.map(([value, text]) => {
+    const input = h('input', { type: 'radio', name: 'trackHand', value });
+    input.addEventListener('change', () => send('setTrackingHand', { hand: value }));
+    return { value, input, label: h('label', { class: 'choice' }, input, text) };
+  });
+  const handPick = h('fieldset', { class: 'tut__hand' },
+    h('legend', { class: 'tut__hand-title' }, 'Hand to track'),
+    h('div', { class: 'tut__hand-row' }, handInputs.map((r) => r.label)),
+  );
+
   const back = h('button', { type: 'button', class: 'linklike tut__back' }, 'Back');
   back.addEventListener('click', () => send('tutorialBack'));
   const next = h('button', { type: 'button', class: 'btn-outline btn-outline--md' }, 'Skip tutorial');
@@ -88,6 +101,7 @@ export function mountTutorialScreen(root, { store, bus, signals, devices, gestur
       stepEls.map((s) => s.el),
       voiceStep,
       micBtn,
+      handPick,
       h('div', { class: 'tut__tips' },
         h('div', { class: 'tut__tips-title' }, 'For reliable tracking'),
         h('div', {}, 'Light from the front, not behind you'),
@@ -172,6 +186,10 @@ export function mountTutorialScreen(root, { store, bus, signals, devices, gestur
     }
     voiceStep.classList.toggle('is-done', done.has('voice'));
     setChildren(voiceBadge, done.has('voice') ? CHECK : icons.mic(16, 1.8));
+    for (const r of handInputs) {
+      r.input.checked = state.view.hand === r.value;
+      r.label.classList.toggle('is-checked', r.input.checked);
+    }
     micBtn.hidden = state.devices.mic === 'on' || state.devices.mic === 'unsupported';
 
     if (current) {
@@ -194,7 +212,7 @@ export function mountTutorialScreen(root, { store, bus, signals, devices, gestur
   }
 
   render(store.getState());
-  const off = store.subscribe((s) => `${s.devices.camera}|${s.devices.mic}|${s.status.hand}|${s.gesture.palm}|${Boolean(s.gesture.volume)}`, () => render(store.getState()));
+  const off = store.subscribe((s) => `${s.devices.camera}|${s.devices.mic}|${s.status.hand}|${s.view.hand}|${s.gesture.palm}|${Boolean(s.gesture.volume)}`, () => render(store.getState()));
   return () => {
     off();
     offSignals();

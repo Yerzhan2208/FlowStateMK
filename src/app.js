@@ -252,6 +252,8 @@ export function feedbackText(event, s) {
       return onFocus && s.timer.phase !== 'break' ? null : `Gesture hints ${s.view.hints ? 'on' : 'off'}`;
     case 'toggleGlow':
       return onFocus ? null : `Screen glow ${s.view.glow ? 'on' : 'off'}`;
+    case 'setTrackingHand':
+      return s.view.hand === 'either' ? 'Tracking either hand' : `Tracking your ${s.view.hand} hand`;
     case 'setPresence':
       return s.view.presence === 'off' ? 'Presence: off' : `Presence: pause after ${s.view.presence === 120 ? '2 min' : '60 s'} away`;
     case 'setSprintLength':

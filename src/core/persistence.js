@@ -50,7 +50,7 @@ export function createPersistence(storage) {
 export function prefsFrom(state) {
   return {
     sound: { id: state.sound.id, volume: state.sound.volume, muted: state.sound.muted },
-    view: { hints: state.view.hints, glow: state.view.glow, presence: state.view.presence },
+    view: { hints: state.view.hints, glow: state.view.glow, presence: state.view.presence, hand: state.view.hand },
     draft: state.draft,
     setupDone: state.setupDone,
     // Remember devices the user turned on, to restart them next time without a prompt.

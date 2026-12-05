@@ -110,9 +110,9 @@ export function mountGestureDebug(root, { store, bus, gestures, devices, signals
     const f = d.fingers;
     const v = d.volume ?? {};
     const out = [
-      `camera ${camState}   fps ${on ? fps : '-'}`,
+      `camera ${camState}   fps ${on ? fps : '-'}   tracking ${s.view.hand}`,
       d.hand
-        ? `hand ${d.rejected ? `REJECTED: ${d.rejected}` : 'used'}   score ${d.score?.toFixed(2)}`
+        ? `hand ${d.rejected ? `REJECTED: ${d.rejected}` : 'used'}   ${d.side ?? '?'} hand   score ${d.score?.toFixed(2)}`
         : 'hand  none',
     ];
     if (d.hand) {

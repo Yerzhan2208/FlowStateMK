@@ -296,6 +296,13 @@ Each has a proposed default that adds no new feature.
 - Voice privacy (R4): Chrome's on-device recognition is used when the browser offers it. Help › Voice commands says honestly whether audio leaves the device.
 - Compact mode: the page cannot choose where Chrome places the PiP window, so the "snapped to the top-right" requirement applies only to the in-window fallback. Chrome remembers where the user drags the PiP window.
 
+**Aligned with the final report (Final_Report_Group_22.docx, section 5.2), 2026-12-05:**
+- Landmarks are smoothed with a moving average (`createSmoother`, `config.gestures.smoothing`).
+- Swipe is measured in hand sizes h: at least 2.5 h sideways within 0.35 s, vertical drift under 1 h.
+- One 1.5 s cooldown after any accepted gesture (palm or swipe), not only after the same one.
+- Tracking hand (right / left / either) is chosen on the Gesture Tutorial screen and saved in the preferences. handPose now detects up to 2 hands so the chosen one can be picked. **To check with a real camera:** the debug panel (` key) shows which side ml5 reports; if it is mirrored, set `config.gestures.handednessSwapped = true`.
+- **Not built, report text to change instead:** §6.5f "palm-hold time" as a user setting (it is a config value only), and Table 4 "compact mode … or switching window" (Chrome only opens the PiP window after a click or key press, so it cannot open on its own when the window loses focus).
+
 ---
 
 ## 7. Eight Golden Rules review (Phase 8)

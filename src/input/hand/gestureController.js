@@ -6,14 +6,16 @@
  *   wrist height        -> setVolume, with the volume overlay open
  *
  * While the volume gesture is arming or active, palm and swipe are
- * suspended so one movement cannot trigger two commands.
+ * suspended so one movement cannot trigger two commands. After any accepted
+ * gesture, palm and swipe both wait config.gestures.cooldownMs (report 5.2).
+ * Landmarks are smoothed with a moving average before classification.
  *
  * UI feedback lives in state.gesture: { palm: 0..1, volume: null | { value, phase }, last }
  * and state.status.hand ('idle' camera on / 'found' hand seen / 'tracking' volume).
  */
 import { createOpenPalm, createSwipe, createWristVolume } from './detectors.js';
 import { config } from '../../config.js';
-import { isOpenPalm, isFist, handSize, wristNorm, fingerExtended, thumbExtended, FINGERS } from './landmarks.js';
+import { isOpenPalm, isFist, handSize, wristNorm, fingerExtended, thumbExtended, FINGERS, createSmoother } from './landmarks.js';
 
 const SWIPE_BLOCKS_VOLUME_MS = 1000;
 
@@ -22,10 +24,12 @@ export function createGestureController({ bus, store }) {
   const palm = createOpenPalm(g.openPalm);
   const swipe = createSwipe(g.swipe);
   const volume = createWristVolume({ ...g.wristVolume, getVolume: () => store.getState().sound.volume });
+  const smooth = createSmoother(g.smoothing);
   const listeners = new Set();
   let lastHand = null;
   let lastRaw = null;
   let volumeBlockedUntil = 0;
+  let gestureCooldownUntil = 0;
   // Per-frame snapshot for the gesture debug panel (not part of app state: no re-renders).
   let debug = { frames: 0 };
 
@@ -40,7 +44,8 @@ export function createGestureController({ bus, store }) {
   }
 
   /** Feed one frame (or null when no hand is visible). `t` is the frame time. */
-  function onFrame(frame, t = frame?.t ?? Date.now()) {
+  function onFrame(rawFrame, t = rawFrame?.t ?? Date.now()) {
+    const frame = smooth(rawFrame);
     const rejected = frame ? rejectReason(frame) : null;
     const usable = frame && !rejected ? frame : null;
 
@@ -58,15 +63,24 @@ export function createGestureController({ bus, store }) {
     if (volumeBusy) {
       palm.reset();
       swipe.reset();
+    } else if (t < gestureCooldownUntil) {
+      // Cooldown: drop the hold and the swipe history (the palm stays disarmed
+      // until the hand closes, so a palm held through the cooldown won't re-fire).
+      palm.reset();
+      swipe.reset();
     } else {
       const p = palm.update(usable);
       palmProgress = p.progress;
       if (p.fired) {
+        gestureCooldownUntil = t + g.cooldownMs;
+        swipe.reset();
         emit({ type: 'palm', t });
         if (bus.isEnabled('togglePause')) bus.dispatch('togglePause', {}, { source: 'gesture' });
       }
-      const s = swipe.update(usable);
+      const s = p.fired ? { fired: false } : swipe.update(usable);
       if (s.fired) {
+        gestureCooldownUntil = t + g.cooldownMs;
+        palm.reset();
         volumeBlockedUntil = t + SWIPE_BLOCKS_VOLUME_MS;
         emit({ type: 'swipe', direction: s.direction, t });
         const phase = store.getState().timer.phase;
@@ -97,6 +111,7 @@ export function createGestureController({ bus, store }) {
       hand: true,
       rejected,
       score: frame.score,
+      side: frame.side ?? null,
       size: handSize(kp),
       wrist: wristNorm(frame),
       fingers: { thumb: thumbExtended(kp), ...Object.fromEntries(FINGERS.map((f) => [f.split('_')[0], fingerExtended(kp, f)])) },

@@ -272,6 +272,16 @@ export function registerAppCommands(bus) {
     },
   });
 
+  // Tracking hand (report 5.2 / 6.5f), chosen in the Gesture Tutorial.
+  bus.register({
+    name: 'setTrackingHand',
+    label: 'Tracking hand',
+    run: (s, { hand }) => {
+      if (!['right', 'left', 'either'].includes(hand)) return null;
+      return { view: { ...s.view, hand } };
+    },
+  });
+
   // ---------- Help ----------
   const help = (name, label, section, key) =>
     bus.register({ name, label, key, run: (s) => overlay(s, { type: 'help', section }) });

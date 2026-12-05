@@ -59,7 +59,7 @@ export function initialState(now = Date.now()) {
     lastSummaryId: null,
     sound: { id: 'brown', volume: 62, muted: false },
     thoughts: [], // all thoughts, each tagged with its sessionId
-    view: { compact: false, hints: true, glow: true, presence: 60, fullscreen: false },
+    view: { compact: false, hints: true, glow: true, presence: 60, hand: 'either', fullscreen: false },
     status: { hand: 'off', mic: 'off', face: 'off' },
     // Device state: 'off' | 'starting' | 'on' | 'denied' | 'error' | 'unsupported'
     devices: { camera: 'off', mic: 'off' },
