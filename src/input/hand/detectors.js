@@ -59,23 +59,28 @@ export function createSwipe({ windowMs = 350, minDistanceH = 2.5, maxDyH = 1, co
   let history = [];
   let cooldownUntil = 0;
 
+  // Last measurement, for the debug panel: sideways and vertical travel in hand sizes.
+  let last = { dxH: 0, dyH: 0 };
+
   function update(frame) {
-    if (!frame) {
-      history = [];
-      return { fired: false };
-    }
+    // A fast hand is often missed for a frame (motion blur): keep the history;
+    // old points fall out of the time window on the next frame anyway.
+    if (!frame) return { fired: false };
     const { t } = frame;
     const { x, y } = frame.kp.wrist;
     history.push({ t, x, y, size: handSize(frame.kp) });
     history = history.filter((p) => t - p.t <= windowMs);
-    if (t < cooldownUntil || history.length < 2) return { fired: false };
+    if (history.length < 2) return { fired: false };
 
     const first = history[0];
     const size = history.reduce((sum, p) => sum + p.size, 0) / history.length;
     if (size <= 0) return { fired: false };
     const dx = (x - first.x) / size;
-    const dy = Math.max(...history.map((p) => p.y)) - Math.min(...history.map((p) => p.y));
-    if (Math.abs(dx) >= minDistanceH && dy / size <= maxDyH) {
+    // Net vertical change: a natural swipe arcs, but ends at about the same height.
+    const dy = Math.abs(y - first.y) / size;
+    last = { dxH: dx, dyH: dy };
+    if (t < cooldownUntil) return { fired: false };
+    if (Math.abs(dx) >= minDistanceH && dy <= maxDyH) {
       history = [];
       cooldownUntil = t + cooldownMs;
       return { fired: true, direction: dx > 0 ? 'right' : 'left' };
@@ -87,7 +92,13 @@ export function createSwipe({ windowMs = 350, minDistanceH = 2.5, maxDyH = 1, co
     history = [];
   }
 
-  return { update, reset };
+  return {
+    update,
+    reset,
+    get last() {
+      return last;
+    },
+  };
 }
 
 /**

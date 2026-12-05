@@ -130,6 +130,7 @@ export function mountGestureDebug(root, { store, bus, gestures, devices, signals
     out.push(
       `palm hold ${Math.round((d.palm ?? 0) * 100)}%${d.volumeBusy ? '  (paused: volume gesture)' : ''}`,
       `mic ${s.devices.mic}${heard ? `   heard ${heard}` : ''}`,
+      `swipe  sideways ${(d.swipe?.dxH ?? 0).toFixed(1)} h (need ${config.gestures.swipe.minDistanceH})   up/down ${(d.swipe?.dyH ?? 0).toFixed(1)} h (max ${config.gestures.swipe.maxDyH})`,
       `volume ${v.phase ?? 'idle'}${v.value != null ? ` → ${v.value}%` : ''}${v.riseCm != null ? `  rise ${v.riseCm.toFixed(1)} cm` : ''}`,
     );
     setText(lines, out.join('\n'));

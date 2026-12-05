@@ -27,8 +27,8 @@ export const config = Object.freeze({
     },
     swipe: {
       windowMs: 350, // report 5.2: within about 0.35 s
-      minDistanceH: 2.5, // report 5.2: about 2.5 hand sizes sideways
-      maxDyH: 1, // report 5.2: vertical movement below 1 hand size
+      minDistanceH: 2.0, // report 5.2 says "about 2.5 h"; 2.0 after a real swipe failed at 2.5 (tune with the debug panel)
+      maxDyH: 1, // report 5.2: vertical movement below 1 hand size (net change, so a natural arc still counts)
       cooldownMs: 1500,
     },
     cooldownMs: 1500, // report 5.2: after ANY accepted gesture, palm and swipe wait this long

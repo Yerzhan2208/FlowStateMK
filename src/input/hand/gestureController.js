@@ -49,6 +49,8 @@ export function createGestureController({ bus, store }) {
     const frame = smooth(rawFrame);
     const rejected = frame ? rejectReason(frame) : null;
     const usable = frame && !rejected ? frame : null;
+    // Swipe reads the raw frame: the moving average lags behind a fast hand.
+    const usableRaw = usable ? rawFrame : null;
 
     // A swipe often ends with the hand resting at the side: don't let that open the volume overlay.
     const v = volume.update(t < volumeBlockedUntil && volume.phase !== 'active' ? null : usable, t);
@@ -78,7 +80,7 @@ export function createGestureController({ bus, store }) {
         emit({ type: 'palm', t });
         if (bus.isEnabled('togglePause')) bus.dispatch('togglePause', {}, { source: 'gesture' });
       }
-      const s = p.fired ? { fired: false } : swipe.update(usable);
+      const s = p.fired ? { fired: false } : swipe.update(usableRaw);
       if (s.fired) {
         gestureCooldownUntil = t + g.cooldownMs;
         palm.reset();
@@ -104,7 +106,7 @@ export function createGestureController({ bus, store }) {
   }
 
   function snapshot(frame, rejected, v, palmProgress, volumeBusy, t, frames) {
-    const base = { t, frames, volume: { phase: v.phase, value: v.value ?? null, riseCm: v.riseCm ?? null }, palm: palmProgress, volumeBusy };
+    const base = { t, frames, swipe: swipe.last, volume: { phase: v.phase, value: v.value ?? null, riseCm: v.riseCm ?? null }, palm: palmProgress, volumeBusy };
     if (!frame) return { ...base, hand: false };
     const kp = frame.kp;
     return {

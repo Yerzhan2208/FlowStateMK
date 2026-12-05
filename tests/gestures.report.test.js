@@ -47,8 +47,8 @@ describe('swipe in hand sizes', () => {
     expect(fires({ size: 100, from: { x: 150, y: 250 }, to: { x: 450, y: 250 } })).toBe(true);
     expect(fires({ size: 45, from: { x: 250, y: 250 }, to: { x: 385, y: 250 } })).toBe(true);
   });
-  it('needs about 2.5 hand sizes', () => {
-    expect(fires({ size: 100, from: { x: 150, y: 250 }, to: { x: 350, y: 250 } })).toBe(false); // 2 h
+  it('needs about 2 hand sizes (config.gestures.swipe.minDistanceH)', () => {
+    expect(fires({ size: 100, from: { x: 150, y: 250 }, to: { x: 300, y: 250 } })).toBe(false); // 1.5 h
   });
   it('rejects a move that drifts more than one hand size vertically', () => {
     expect(fires({ size: 80, from: { x: 100, y: 150 }, to: { x: 400, y: 260 } })).toBe(false);
@@ -108,5 +108,23 @@ describe('one cooldown after any gesture', () => {
     feed(sequence({ t1: 1100 }));
     feed(sequence({ t0: 2800, t1: 3050, from: { x: 150, y: 300 }, to: { x: 500, y: 300 } }));
     expect(store.getState().timer.phase).toBe('break');
+  });
+});
+
+describe('swipe with real-camera behaviour', () => {
+  it('still fires when the fast hand is missed for a frame or two (motion blur)', () => {
+    const d = createSwipe();
+    const frames = sequence({ t1: 300, size: 80, from: { x: 150, y: 250 }, to: { x: 450, y: 250 } });
+    const withGaps = frames.map((f, i) => (i === 3 || i === 5 ? null : f));
+    expect(withGaps.some((f) => d.update(f).fired)).toBe(true);
+  });
+  it('counts a natural arc that ends at about the same height', () => {
+    const d = createSwipe();
+    const frames = sequence({ t1: 300, size: 80, from: { x: 150, y: 250 }, to: { x: 450, y: 250 } }).map((f, i, all) => {
+      const k = i / (all.length - 1);
+      const lift = Math.sin(Math.PI * k) * 120; // rises 1.5 h mid-swipe
+      return { ...f, kp: Object.fromEntries(Object.entries(f.kp).map(([n, p]) => [n, { x: p.x, y: p.y - lift }])) };
+    });
+    expect(frames.some((f) => d.update(f).fired)).toBe(true);
   });
 });
