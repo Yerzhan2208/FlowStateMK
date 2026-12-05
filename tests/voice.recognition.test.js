@@ -140,3 +140,19 @@ describe('live capsule', () => {
     vi.useRealTimers();
   });
 });
+
+describe('repeated trigger', () => {
+  it.each([
+    'Sudden thought sudden thought sudden thought I want to eat a cake',
+    'sudden thought, sudden thought: I want to eat a cake.',
+    'sudden though sudden thought I want to eat a cake',
+  ])('"%s" parks only the words after it', (raw) => {
+    expect(parsePhrase(raw)?.args.text).toBe('I want to eat a cake');
+  });
+  it('the trigger said on its own is still nothing', () => {
+    expect(parsePhrase('sudden thought sudden thought')).toBe(null);
+  });
+  it('words that follow the trigger later in the thought are kept', () => {
+    expect(parsePhrase('sudden thought write about the sudden thought feature')?.args.text).toBe('Write about the sudden thought feature');
+  });
+});

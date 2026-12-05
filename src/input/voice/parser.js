@@ -26,11 +26,21 @@ export function normalize(text) {
 // "suddenly thought", "sudden taught", "sudan thought"...).
 const THOUGHT = /\b(?:sudden(?:ly)?|sadden|sudan)\s+(?:thoughts?|though|taught|thot|fought)\b[\s:,.;'-]*/i;
 
-/** Text after "sudden thought", from the original transcript (keeps its casing). */
+// The trigger at the very start of the remaining text (repeats are dropped).
+const LEADING_THOUGHT = new RegExp(`^[\\s:,.;'-]*(?:${THOUGHT.source})`, 'i');
+
+/**
+ * Text after "sudden thought", from the original transcript (keeps its casing).
+ * A repeated trigger ("sudden thought, sudden thought, buy milk") is said
+ * once in the thought: only the words after the last one are kept.
+ */
 export function thoughtText(raw) {
-  const m = THOUGHT.exec(String(raw || ''));
+  const str = String(raw || '');
+  const m = THOUGHT.exec(str);
   if (!m) return null;
-  const rest = raw.slice(m.index + m[0].length).trim().replace(/[.!?]+$/, '').trim();
+  let rest = str.slice(m.index + m[0].length);
+  for (let r = LEADING_THOUGHT.exec(rest); r; r = LEADING_THOUGHT.exec(rest)) rest = rest.slice(r[0].length);
+  rest = rest.trim().replace(/[.!?]+$/, '').trim();
   return rest ? rest.charAt(0).toUpperCase() + rest.slice(1) : '';
 }
 
