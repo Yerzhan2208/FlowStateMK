@@ -8,7 +8,7 @@
  * - "Start 50-minute sprint" starts a session from Start Session (Q8).
  * Every recognised phrase gives visible feedback straight away.
  */
-import { parsePhrase, isThoughtStart, thoughtText } from './parser.js';
+import { parseAlternatives, isThoughtStart, thoughtText } from './parser.js';
 import { createSpeech, speechSupported } from './speech.js';
 import { config } from '../../config.js';
 
@@ -25,8 +25,13 @@ export function createVoiceController({ store, bus, signals, win = globalThis, s
   const capsule = (value) => store.setState((s) => ({ ui: { ...s.ui, capsule: value } }));
 
   /** Handle a final transcript. Exposed for tests and the dev console. */
-  function hear(raw) {
-    const phrase = parsePhrase(raw);
+  function hear(best, alternatives = []) {
+    const list = [best, ...alternatives.filter((a) => a !== best)];
+    signals?.emit({ type: 'heard', text: best, alternatives: list });
+    // Chrome's top guess often mishears the trigger; check its alternatives too.
+    const match = parseAlternatives(list);
+    const phrase = match?.phrase ?? null;
+    const raw = match?.text ?? best;
     if (!phrase) {
       // A started thought that ended with no words: drop the live capsule.
       if (store.getState().ui.capsule?.live) capsule(null);

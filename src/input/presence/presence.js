@@ -92,13 +92,26 @@ export function createPresenceController({ store, bus }) {
   /** Start faceMesh on the shared video; one check per second through the vision lock. */
   async function startDetection({ ml5, video, lock }) {
     if (!model) {
-      model = ml5.faceMesh({ maxFaces: 1, refineLandmarks: false, flipped: true });
-      await model.ready;
+      // ml5 1.x returns a Promise from its factories when p5 is not a global
+      // (we use p5 in instance mode), and the instance otherwise: await both.
+      const m = await ml5.faceMesh({ maxFaces: 1, refineLandmarks: false, flipped: true });
+      await m.ready;
+      model = m;
     }
     let stopped = false;
     async function check() {
       if (stopped) return;
-      const faces = await lock.run(() => model.detect(video));
+      let faces;
+      try {
+        faces = await lock.run(() => model.detect(video));
+      } catch (err) {
+        console.warn('[presence] detect failed', err);
+        faces = null;
+      }
+      if (faces === null) {
+        timer = setTimeout(check, config.presence.checkIntervalMs); // try again next second; never count as "no face"
+        return;
+      }
       if (faces === undefined) {
         timer = setTimeout(check, 100); // hand model busy: try again shortly
         return;

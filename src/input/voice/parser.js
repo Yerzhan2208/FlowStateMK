@@ -22,7 +22,9 @@ export function normalize(text) {
   return t.replace(/\s+/g, ' ').trim();
 }
 
-const THOUGHT = /\bsudden\s+thoughts?\b[\s:,.;-]*/i;
+// The trigger, plus the ways Chrome commonly mishears it ("sudden though",
+// "suddenly thought", "sudden taught", "sudan thought"...).
+const THOUGHT = /\b(?:sudden(?:ly)?|sadden|sudan)\s+(?:thoughts?|though|taught|thot|fought)\b[\s:,.;'-]*/i;
 
 /** Text after "sudden thought", from the original transcript (keeps its casing). */
 export function thoughtText(raw) {
@@ -34,7 +36,16 @@ export function thoughtText(raw) {
 
 /** True while the user is saying a thought (for the live transcript). */
 export function isThoughtStart(raw) {
-  return /\bsudden\s+th/i.test(String(raw || ''));
+  return /\b(?:sudden(?:ly)?|sadden|sudan)\s+(?:th|ta|fo)/i.test(String(raw || ''));
+}
+
+/** First phrase recognised among the recogniser's alternatives (best first). */
+export function parseAlternatives(alternatives) {
+  for (const text of alternatives ?? []) {
+    const phrase = parsePhrase(text);
+    if (phrase) return { phrase, text };
+  }
+  return null;
 }
 
 /**

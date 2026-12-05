@@ -42,7 +42,12 @@ export function mountGestureDebug(root, { store, bus, gestures, devices, signals
   root.append(el);
 
   const recent = [];
+  let heard = '';
   const offSignals = signals.on((e) => {
+    if (e.type === 'heard') {
+      heard = e.alternatives.slice(0, 3).map((a) => `“${a.trim()}”`).join('  |  ');
+      return;
+    }
     const label = {
       palm: 'OPEN PALM → pause/resume',
       swipe: `SWIPE ${e.direction ?? ''} → break/focus`,
@@ -124,6 +129,7 @@ export function mountGestureDebug(root, { store, bus, gestures, devices, signals
     }
     out.push(
       `palm hold ${Math.round((d.palm ?? 0) * 100)}%${d.volumeBusy ? '  (paused: volume gesture)' : ''}`,
+      `mic ${s.devices.mic}${heard ? `   heard ${heard}` : ''}`,
       `volume ${v.phase ?? 'idle'}${v.value != null ? ` → ${v.value}%` : ''}${v.riseCm != null ? `  rise ${v.riseCm.toFixed(1)} cm` : ''}`,
     );
     setText(lines, out.join('\n'));

@@ -11,7 +11,8 @@ let modelPromise = null;
 export function loadHandPose(ml5) {
   if (!modelPromise) {
     modelPromise = (async () => {
-      const model = ml5.handPose({ maxHands: 2, flipped: true, modelType: 'lite' });
+      // ml5 1.x returns a Promise here when p5 is not a global (instance mode): await it.
+      const model = await ml5.handPose({ maxHands: 2, flipped: true, modelType: 'lite' });
       await model.ready;
       return model;
     })().catch((err) => {
