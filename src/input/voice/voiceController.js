@@ -26,6 +26,7 @@ export function createVoiceController({ store, bus, signals, win = globalThis, s
 
   /** Handle a final transcript. Exposed for tests and the dev console. */
   function hear(best, alternatives = []) {
+    clearTimeout(liveTimer);
     const list = [best, ...alternatives.filter((a) => a !== best)];
     signals?.emit({ type: 'heard', text: best, alternatives: list });
     // Chrome's top guess often mishears the trigger; check its alternatives too.
@@ -70,9 +71,20 @@ export function createVoiceController({ store, bus, signals, win = globalThis, s
     return phrase;
   }
 
+  // The live capsule closes on the final transcript, but a recognition
+  // session can end without one (restart, silence, network): never leave it up.
+  let liveTimer = null;
+  function clearLive() {
+    clearTimeout(liveTimer);
+    liveTimer = null;
+    if (store.getState().ui.capsule?.live) capsule(null);
+  }
+
   function interim(raw) {
     if (!isThoughtStart(raw)) return;
     capsule({ live: true, text: thoughtText(raw) ?? '', at: Date.now() });
+    clearTimeout(liveTimer);
+    liveTimer = setTimeout(clearLive, config.voice.liveCapsuleMs);
   }
 
   async function enable() {
@@ -85,6 +97,7 @@ export function createVoiceController({ store, bus, signals, win = globalThis, s
   }
 
   function disable() {
+    clearLive();
     speech?.stop();
   }
 

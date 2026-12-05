@@ -57,6 +57,7 @@ export const config = Object.freeze({
 
   voice: {
     capsuleMs: 4000,
+    liveCapsuleMs: 2500, // live transcript capsule closes if no new words arrive for this long
     restartDelayMs: 300,
     lang: 'en-US',
   },

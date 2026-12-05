@@ -14,7 +14,8 @@ describe('parsePhrase: sudden thought', () => {
     expect(thoughtText('Sudden thought:')).toBe('');
   });
   it('detects a thought starting, for the live transcript', () => {
-    expect(isThoughtStart('sudden th')).toBe(true);
+    expect(isThoughtStart('sudden thought')).toBe(true);
+    expect(isThoughtStart('suddenly the')).toBe(false);
     expect(isThoughtStart('so then')).toBe(false);
   });
 });

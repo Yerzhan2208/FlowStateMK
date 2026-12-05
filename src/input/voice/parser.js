@@ -34,9 +34,12 @@ export function thoughtText(raw) {
   return rest ? rest.charAt(0).toUpperCase() + rest.slice(1) : '';
 }
 
-/** True while the user is saying a thought (for the live transcript). */
+/**
+ * True while the user is saying a thought (for the live transcript). Needs
+ * the whole trigger, so "suddenly the…" in normal speech doesn't show it.
+ */
 export function isThoughtStart(raw) {
-  return /\b(?:sudden(?:ly)?|sadden|sudan)\s+(?:th|ta|fo)/i.test(String(raw || ''));
+  return THOUGHT.test(String(raw || ''));
 }
 
 /** First phrase recognised among the recogniser's alternatives (best first). */

@@ -109,3 +109,34 @@ describe('presence with ml5 returning a Promise', () => {
     vi.useRealTimers();
   });
 });
+
+describe('live capsule', () => {
+  async function setup() {
+    const { createVoiceController } = await import('../src/input/voice/voiceController.js');
+    const store = createStore(initialState());
+    const bus = createCommandBus(store);
+    registerTimerCommands(bus);
+    registerAppCommands(bus);
+    return { store, voice: createVoiceController({ store, bus }) };
+  }
+
+  it('does not open for ordinary speech like "suddenly the…"', async () => {
+    const { store, voice } = await setup();
+    voice.interim('suddenly the build failed');
+    expect(store.getState().ui.capsule).toBeFalsy();
+  });
+
+  it('closes by itself when no final transcript ever arrives', async () => {
+    vi.useFakeTimers();
+    const { store, voice } = await setup();
+    voice.interim('sudden thought buy');
+    expect(store.getState().ui.capsule?.live).toBe(true);
+    vi.advanceTimersByTime(1000);
+    voice.interim('sudden thought buy milk'); // still talking: stays open
+    vi.advanceTimersByTime(2000);
+    expect(store.getState().ui.capsule?.live).toBe(true);
+    vi.advanceTimersByTime(600);
+    expect(store.getState().ui.capsule).toBeFalsy();
+    vi.useRealTimers();
+  });
+});
