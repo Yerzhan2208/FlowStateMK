@@ -1142,27 +1142,48 @@
   align-self: flex-start;
   margin-top: -10px;
 }
+.tut__settings {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
 .tut__hand {
   margin: 0;
   padding: 0;
   border: 0;
+  min-width: 0;
   display: flex;
   align-items: center;
-  gap: 16px;
 }
 .tut__hand-title {
   float: left;
+  width: 104px;
+  flex: none;
   padding: 0;
-  margin-right: 4px;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 1.2px;
+  letter-spacing: 1.1px;
   text-transform: uppercase;
   color: var(--text);
 }
 .tut__hand-row {
+  flex: 1;
+  min-width: 0;
   display: flex;
-  gap: 8px;
+  gap: 6px;
+}
+.tut__hand .choice {
+  flex: 1;
+  justify-content: center;
+  height: 32px;
+  padding: 0 8px;
+  gap: 6px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.tut__hand .choice input {
+  width: 15px;
+  height: 15px;
 }
 .tut__tips {
   padding: 14px 16px;

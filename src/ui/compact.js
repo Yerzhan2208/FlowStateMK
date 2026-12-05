@@ -11,6 +11,14 @@
  * the clock are driven from its animation frames (a hidden tab gets none).
  * Elsewhere the card falls back to an in-window layout, snapped to the
  * top-right corner (a corner target by Fitts' law).
+ *
+ * Switching away (report Table 4: "C, View › Compact mode, or switching
+ * window"): a page may only open a PiP window after a click or key press,
+ * except through Chrome's automatic picture-in-picture, which calls the
+ * Media Session "enterpictureinpicture" handler when the user switches to
+ * another tab while the page is using the camera or microphone (or playing
+ * media). We register that handler while a session runs. Where the browser
+ * doesn't offer it, nothing happens and C still works.
  */
 import { h, setText, setChildren } from './dom.js';
 import { icons } from './icons.js';
@@ -110,6 +118,29 @@ export function createCompactMode({ store, bus, doc, scheduler, clock }) {
     setCompact(false);
   }
 
+  // Automatic compact mode when the user switches tab (see the header comment).
+  const session = win.navigator?.mediaSession;
+  let autoOn = false;
+  function setAutoHandler(on) {
+    if (!session?.setActionHandler || !supported() || on === autoOn) return;
+    try {
+      session.setActionHandler('enterpictureinpicture', on ? autoOpen : null);
+      autoOn = on;
+    } catch {
+      // This browser doesn't know the action: compact mode stays manual.
+    }
+  }
+  function autoOpen() {
+    const s = store.getState();
+    if (s.view.compact || !s.session || s.screen !== 'focus') return;
+    win.documentPictureInPicture
+      .requestWindow(PIP_SIZE)
+      .then((w) => mountInPip(w))
+      .catch(() => {}); // refused: the tab is hidden, so an in-window card would help nobody
+  }
+  const offAuto = store.subscribe((s) => Boolean(s.session) && s.screen === 'focus', setAutoHandler);
+  setAutoHandler(Boolean(store.getState().session) && store.getState().screen === 'focus');
+
   // Leaving the session (end, summary) closes compact mode.
   const off = store.subscribe((s) => Boolean(s.session), (has) => {
     if (!has && store.getState().view.compact) close();
@@ -120,6 +151,8 @@ export function createCompactMode({ store, bus, doc, scheduler, clock }) {
     close,
     destroy() {
       off();
+      offAuto();
+      setAutoHandler(false);
       close();
     },
     get supported() {

@@ -13,6 +13,7 @@ import {
   activeSoundId,
   thoughtMeta,
   SOUNDS,
+  formatHold,
 } from '../../core/display.js';
 import { sessionThoughts } from '../../core/session.js';
 
@@ -106,9 +107,11 @@ export function mountFocusScreen(root, { store, bus, now }) {
   );
 
   // Bottom: gesture hint bar (focus) or break note
+  const palmHintText = h('span', {}, 'Hold palm 1 s · pause');
+  const palmHint = hint(icons.hand(16, 1.6), palmHintText);
   const hintBar = h('footer', { class: 'hintbar' },
     h('div', { class: 'hintbar__inner' },
-      hint(icons.hand(16, 1.6), 'Hold palm 1 s · pause'),
+      palmHint,
       hint(icons.swipe(), 'Swipe · break'),
       hint(icons.updown(), 'Wrist height · volume'),
       hint(icons.mic(16, 1.6), '“Sudden thought…” · park idea'),
@@ -141,6 +144,7 @@ export function mountFocusScreen(root, { store, bus, now }) {
       last.phaseKey = `${timer.phase}|${timer.paused}`;
     }
     setText(pillText, phaseLabel(timer, session));
+    setText(palmHintText, `Hold palm ${formatHold(state.view.palmHoldMs)} · pause`);
     const left = remaining(timer, t);
     setText(time, formatClock(left));
     setText(subtitle, ringSubtitle(timer, session?.task));

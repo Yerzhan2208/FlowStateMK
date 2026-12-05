@@ -301,7 +301,8 @@ Each has a proposed default that adds no new feature.
 - Swipe is measured in hand sizes h: at least 2.5 h sideways within 0.35 s, vertical drift under 1 h.
 - One 1.5 s cooldown after any accepted gesture (palm or swipe), not only after the same one.
 - Tracking hand (right / left / either) is chosen on the Gesture Tutorial screen and saved in the preferences. handPose now detects up to 2 hands so the chosen one can be picked. **To check with a real camera:** the debug panel (` key) shows which side ml5 reports; if it is mirrored, set `config.gestures.handednessSwapped = true`.
-- **Not built, report text to change instead:** §6.5f "palm-hold time" as a user setting (it is a config value only), and Table 4 "compact mode … or switching window" (Chrome only opens the PiP window after a click or key press, so it cannot open on its own when the window loses focus).
+- Palm-hold time (Table 7 "1.0 s (adjustable)", §6.5f) is chosen on the Gesture Tutorial screen: 0.7 s / 1 s / 1.5 s. The hint bar, gesture guide and tutorial text follow the choice.
+- Compact mode on switching (Table 4): uses Chrome's automatic picture-in-picture. While a session is on the Focus screen the app registers the Media Session `enterpictureinpicture` handler, and Chrome calls it when the user **switches tab** while the page uses the camera or mic (or plays media). Limits: Chrome decides when it is eligible (the user can turn it off in site settings), it does not fire when switching to another *app* window, and other browsers ignore it. C and View › Compact mode always work. **To check in Chrome:** turn the camera on, start a session, switch tab.
 
 ---
 

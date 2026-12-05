@@ -104,3 +104,10 @@ export function thoughtMeta(thought, now, currentSprint) {
   const ago = mins < 1 ? 'just now' : `${mins} min ago`;
   return thought.source ? `${ago} · ${thought.source}` : ago;
 }
+
+/** Palm-hold choices (report Table 7: 1.0 s, adjustable) and how they read: "1 s", "1.5 s". */
+export const PALM_HOLD_OPTIONS = [700, 1000, 1500];
+export function formatHold(ms) {
+  const s = Math.round((ms ?? 1000) / 100) / 10;
+  return `${s} s`;
+}

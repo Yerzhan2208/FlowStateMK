@@ -11,6 +11,7 @@
 import * as T from './timer.js';
 import { startSessionState, finishSessionState, sessionThoughts, newId } from './session.js';
 import { config } from '../config.js';
+import { PALM_HOLD_OPTIONS } from './display.js';
 
 const running = (s) => Boolean(s.session) && T.isRunning(s.timer);
 const overlay = (s, value) => ({ ui: { ...s.ui, overlay: value, menu: null } });
@@ -279,6 +280,16 @@ export function registerAppCommands(bus) {
     run: (s, { hand }) => {
       if (!['right', 'left', 'either'].includes(hand)) return null;
       return { view: { ...s.view, hand } };
+    },
+  });
+
+  // Palm-hold time (report Table 7 "1.0 s (adjustable)", 6.5f), chosen in the Gesture Tutorial.
+  bus.register({
+    name: 'setPalmHold',
+    label: 'Palm hold time',
+    run: (s, { ms }) => {
+      if (!PALM_HOLD_OPTIONS.includes(ms)) return null;
+      return { view: { ...s.view, palmHoldMs: ms } };
     },
   });
 

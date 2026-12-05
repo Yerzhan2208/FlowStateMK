@@ -10,7 +10,7 @@ import { volumeFromRise, riseCm } from './gogo.js';
  * cooldown. The hand must close or leave before it can fire again, so
  * holding the palm up does not toggle pause on and off.
  */
-export function createOpenPalm({ holdMs = 1000, cooldownMs = 1500, maxMoveRatio = 0.25 } = {}) {
+export function createOpenPalm({ holdMs = 1000, getHoldMs = () => holdMs, cooldownMs = 1500, maxMoveRatio = 0.25 } = {}) {
   let holdStart = null;
   let anchor = null;
   let armed = true;
@@ -31,7 +31,7 @@ export function createOpenPalm({ holdMs = 1000, cooldownMs = 1500, maxMoveRatio 
       anchor = wrist;
       return { progress: 0, fired: false };
     }
-    const progress = Math.min(1, (t - holdStart) / holdMs);
+    const progress = Math.min(1, (t - holdStart) / getHoldMs());
     if (progress >= 1) {
       holdStart = null;
       armed = false;

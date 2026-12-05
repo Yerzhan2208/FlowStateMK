@@ -8,6 +8,7 @@
 import { h, setText, setChildren } from '../dom.js';
 import { icons } from '../icons.js';
 import { mountCameraView } from '../cameraView.js';
+import { PALM_HOLD_OPTIONS, formatHold } from '../../core/display.js';
 
 const CHECK =
   '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
@@ -25,7 +26,7 @@ const STEPS = [
     title: 'Open palm',
     what: 'Pause or resume your session',
     doTitle: 'Hold your open palm toward the camera',
-    doHint: 'Line your hand up with the dotted outline and keep it still for 1 second',
+    doHint: (s) => `Line your hand up with the dotted outline and keep it still for ${formatHold(s.view.palmHoldMs)}`,
   },
   {
     id: 'volume',
@@ -74,17 +75,29 @@ export function mountTutorialScreen(root, { store, bus, signals, devices, gestur
   const micBtn = h('button', { type: 'button', class: 'linklike tut__mic' }, 'Turn on microphone');
   micBtn.addEventListener('click', () => send('toggleMic'));
 
-  // Tracking hand (report 5.2): radio buttons, one choice of three.
-  const HANDS = [['either', 'Either'], ['right', 'Right'], ['left', 'Left']];
-  const handInputs = HANDS.map(([value, text]) => {
-    const input = h('input', { type: 'radio', name: 'trackHand', value });
-    input.addEventListener('change', () => send('setTrackingHand', { hand: value }));
-    return { value, input, label: h('label', { class: 'choice' }, input, text) };
-  });
-  const handPick = h('fieldset', { class: 'tut__hand' },
-    h('legend', { class: 'tut__hand-title' }, 'Hand to track'),
-    h('div', { class: 'tut__hand-row' }, handInputs.map((r) => r.label)),
-  );
+  // Personal settings (report 5.2 / Table 7 / 6.5f): tracking hand and palm-hold time.
+  const radioGroup = (name, title, options, command, argName) => {
+    const items = options.map(([value, text]) => {
+      const input = h('input', { type: 'radio', name, value: String(value) });
+      input.addEventListener('change', () => send(command, { [argName]: value }));
+      return { value, input, label: h('label', { class: 'choice' }, input, text) };
+    });
+    const el = h('fieldset', { class: 'tut__hand' },
+      h('legend', { class: 'tut__hand-title' }, title),
+      h('div', { class: 'tut__hand-row' }, items.map((r) => r.label)),
+    );
+    const sync = (current) => {
+      for (const r of items) {
+        r.input.checked = current === r.value;
+        r.label.classList.toggle('is-checked', r.input.checked);
+      }
+    };
+    return { el, sync };
+  };
+  const handPick = radioGroup('trackHand', 'Hand to track',
+    [['either', 'Either'], ['right', 'Right'], ['left', 'Left']], 'setTrackingHand', 'hand');
+  const holdPick = radioGroup('palmHold', 'Palm hold',
+    PALM_HOLD_OPTIONS.map((ms) => [ms, formatHold(ms)]), 'setPalmHold', 'ms');
 
   const back = h('button', { type: 'button', class: 'linklike tut__back' }, 'Back');
   back.addEventListener('click', () => send('tutorialBack'));
@@ -101,7 +114,7 @@ export function mountTutorialScreen(root, { store, bus, signals, devices, gestur
       stepEls.map((s) => s.el),
       voiceStep,
       micBtn,
-      handPick,
+      h('div', { class: 'tut__settings' }, handPick.el, holdPick.el),
       h('div', { class: 'tut__tips' },
         h('div', { class: 'tut__tips-title' }, 'For reliable tracking'),
         h('div', {}, 'Light from the front, not behind you'),
@@ -186,15 +199,13 @@ export function mountTutorialScreen(root, { store, bus, signals, devices, gestur
     }
     voiceStep.classList.toggle('is-done', done.has('voice'));
     setChildren(voiceBadge, done.has('voice') ? CHECK : icons.mic(16, 1.8));
-    for (const r of handInputs) {
-      r.input.checked = state.view.hand === r.value;
-      r.label.classList.toggle('is-checked', r.input.checked);
-    }
+    handPick.sync(state.view.hand);
+    holdPick.sync(state.view.palmHoldMs);
     micBtn.hidden = state.devices.mic === 'on' || state.devices.mic === 'unsupported';
 
     if (current) {
       setText(doTitle, current.doTitle);
-      setText(doHint, current.doHint);
+      setText(doHint, typeof current.doHint === 'function' ? current.doHint(state) : current.doHint);
     } else {
       setText(doTitle, 'All three gestures work');
       setText(doHint, 'Try your voice next, or continue to your first session.');
@@ -212,7 +223,7 @@ export function mountTutorialScreen(root, { store, bus, signals, devices, gestur
   }
 
   render(store.getState());
-  const off = store.subscribe((s) => `${s.devices.camera}|${s.devices.mic}|${s.status.hand}|${s.view.hand}|${s.gesture.palm}|${Boolean(s.gesture.volume)}`, () => render(store.getState()));
+  const off = store.subscribe((s) => `${s.devices.camera}|${s.devices.mic}|${s.status.hand}|${s.view.hand}|${s.view.palmHoldMs}|${s.gesture.palm}|${Boolean(s.gesture.volume)}`, () => render(store.getState()));
   return () => {
     off();
     offSignals();

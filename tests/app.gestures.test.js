@@ -79,11 +79,11 @@ describe('Gesture Tutorial (fig 4.5)', () => {
 
   it('lets the user choose the tracking hand (report 5.2)', () => {
     ctx.app.bus.dispatch('replayTutorial', {}, { source: 'menu' });
-    const radios = $$('.tut__hand input[type=radio]');
+    const radios = $$('input[name=trackHand]');
     expect(radios.map((r) => r.value)).toEqual(['either', 'right', 'left']);
     expect(radios[0].checked).toBe(true);
     radios[1].click();
     expect(state().view.hand).toBe('right');
-    expect($$('.tut__hand input')[1].checked).toBe(true);
+    expect($$('input[name=trackHand]')[1].checked).toBe(true);
   });
 });

@@ -13,7 +13,7 @@ import { h, setChildren, setText } from './dom.js';
 import { icons } from './icons.js';
 import { MENUS, resolveMenu } from '../core/menuModel.js';
 import { sessionThoughts } from '../core/session.js';
-import { thoughtMeta } from '../core/display.js';
+import { thoughtMeta, formatHold } from '../core/display.js';
 import { SPRINT_LIMITS } from '../core/appCommands.js';
 import { awayMessage } from '../input/presence/presence.js';
 
@@ -321,7 +321,7 @@ export function mountOverlays(root, { store, bus, now }) {
         title: 'Gesture guide',
         body: h('div', { class: 'help' },
           h('div', { class: 'help__gestures' },
-            gesture(icons.hand(20, 1.6), 'Hold an open palm for 1 s', 'Pause or resume'),
+            gesture(icons.hand(20, 1.6), `Hold an open palm for ${formatHold(state.view?.palmHoldMs)}`, 'Pause or resume'),
             gesture(icons.swipe(20), 'Swipe left or right', 'Switch between focus and break'),
             gesture(icons.updown(20), 'Raise your hand to the side, then move your wrist', 'Volume. Close your hand to lock it.'),
             gesture(icons.mic(20, 1.6), 'Say “Sudden thought: …”', 'Park a thought'),

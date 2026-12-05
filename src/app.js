@@ -254,6 +254,8 @@ export function feedbackText(event, s) {
       return onFocus ? null : `Screen glow ${s.view.glow ? 'on' : 'off'}`;
     case 'setTrackingHand':
       return s.view.hand === 'either' ? 'Tracking either hand' : `Tracking your ${s.view.hand} hand`;
+    case 'setPalmHold':
+      return `Palm hold: ${s.view.palmHoldMs / 1000} s`;
     case 'setPresence':
       return s.view.presence === 'off' ? 'Presence: off' : `Presence: pause after ${s.view.presence === 120 ? '2 min' : '60 s'} away`;
     case 'setSprintLength':

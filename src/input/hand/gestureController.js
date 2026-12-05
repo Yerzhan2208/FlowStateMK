@@ -1,7 +1,7 @@
 /**
  * Turns hand frames into commands on the bus (source: 'gesture').
  *
- *   open palm held 1 s  -> togglePause
+ *   open palm held 1 s  -> togglePause (hold time: view.palmHoldMs)
  *   horizontal swipe    -> switchToBreak (focus) / switchToFocus (break)
  *   wrist height        -> setVolume, with the volume overlay open
  *
@@ -21,7 +21,8 @@ const SWIPE_BLOCKS_VOLUME_MS = 1000;
 
 export function createGestureController({ bus, store }) {
   const g = config.gestures;
-  const palm = createOpenPalm(g.openPalm);
+  // The user can change the hold time in the tutorial (report Table 7).
+  const palm = createOpenPalm({ ...g.openPalm, getHoldMs: () => store.getState().view.palmHoldMs ?? g.openPalm.holdMs });
   const swipe = createSwipe(g.swipe);
   const volume = createWristVolume({ ...g.wristVolume, getVolume: () => store.getState().sound.volume });
   const smooth = createSmoother(g.smoothing);
