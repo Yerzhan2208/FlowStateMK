@@ -166,13 +166,41 @@ export function mountMenuBar(root, { store, bus }) {
     return el;
   }
 
+  // Items are rebuilt only when what they show changes. Rebuilding on every
+  // state change (the clock ticks 4x a second) or on hover replaced the
+  // element under the pointer between mouse down and up, so the browser
+  // never fired the click.
+  let dropKey = null;
+  let subKey = null;
+  const itemsKey = (items, marks) =>
+    JSON.stringify([marks, items.map((it) => (it.sep ? 0 : [it.label, it.enabled, it.checked, it.kind, it.key ?? null]))]);
+
+  function paint(container, items, isSub, marks, key, prevKey) {
+    if (key !== prevKey) {
+      setChildren(container, items.map((it, i) => itemEl(it, i, isSub, marks)));
+      return key;
+    }
+    [...container.children].forEach((el, i) => {
+      const item = items[i];
+      if (!item || item.sep) return;
+      el.classList.toggle('is-active', isSub ? i === subActive : i === active);
+      if (!isSub && item.kind === 'submenu') {
+        el.classList.toggle('is-open', subOpen);
+        el.setAttribute('aria-expanded', String(subOpen));
+      }
+    });
+    return key;
+  }
+
   function draw() {
     if (openIndex == null || !resolved) {
       dropdown.hidden = true;
       submenu.hidden = true;
+      dropKey = null;
+      subKey = null;
       return;
     }
-    setChildren(dropdown, resolved.items.map((it, i) => itemEl(it, i, false, resolved.marks)));
+    dropKey = paint(dropdown, resolved.items, false, resolved.marks, `${openIndex}|${itemsKey(resolved.items, resolved.marks)}`, dropKey);
     dropdown.setAttribute('aria-labelledby', `menu-title-${openIndex}`);
     dropdown.style.left = `${titles[openIndex].offsetLeft}px`;
     dropdown.hidden = false;
@@ -180,7 +208,7 @@ export function mountMenuBar(root, { store, bus }) {
     const parent = resolved.items[active];
     if (subOpen && parent?.kind === 'submenu') {
       const marks = parent.submenu.some((s) => s.kind === 'radio' || s.kind === 'check');
-      setChildren(submenu, parent.submenu.map((it, i) => itemEl(it, i, true, marks)));
+      subKey = paint(submenu, parent.submenu, true, marks, `${openIndex}|${active}|${itemsKey(parent.submenu, marks)}`, subKey);
       submenu.setAttribute('aria-label', parent.label);
       const rowEl = dropdown.children[active];
       submenu.style.left = `${dropdown.offsetLeft + dropdown.offsetWidth + 4}px`;
@@ -189,6 +217,7 @@ export function mountMenuBar(root, { store, bus }) {
     } else {
       subOpen = false;
       submenu.hidden = true;
+      subKey = null;
     }
 
     // Move DOM focus to the highlighted item so screen readers follow.
